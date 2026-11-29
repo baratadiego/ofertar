@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.3.0 — novembro de 2026
+
+- **Documentos em PDF**: a oferta para discentes, a oferta para docentes e colegiado, o quadro do Departamento e o horário do docente agora também saem em PDF (botões **Baixar .pdf** e **Baixar em PDF**), com o mesmo conteúdo dos documentos Word, cabeçalho e rodapé com versão, data e páginas. O PDF é gerado no próprio navegador, sem enviar dados a nenhum servidor.
+- Manual atualizado.
+
 ## 1.2.0 — novembro de 2026
 
 - **Assistente de curso novo**: monta o curso em seis passos (curso e habilitações, horários e regras, matrizes, semestre e turmas, docentes, conferir). As habilitações são marcadas uma a uma (Licenciatura, Bacharelado ou outras com nome próprio).

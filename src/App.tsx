@@ -21,7 +21,7 @@ const ABAS: { id: Aba; nome: string; grupo: 'oferta' | 'conferencia' | 'projeto'
   { id: 'matriz', nome: 'Matriz', grupo: 'conferencia', desc: 'Obrigatórias de cada período segundo a matriz do ano de ingresso da turma.' },
   { id: 'pendencias', nome: 'Pendências', grupo: 'conferencia', desc: 'Conferência automática: choques, docentes, CH e matriz.' },
   { id: 'versoes', nome: 'Versões', grupo: 'conferencia', desc: 'Guarde cada versão enviada e compare o que mudou.' },
-  { id: 'exportar', nome: 'Documentos', grupo: 'projeto', desc: 'Word para discentes e docentes, CSV de CH e memorando.' },
+  { id: 'exportar', nome: 'Documentos', grupo: 'projeto', desc: 'Word ou PDF para discentes e docentes, CSV de CH e memorando.' },
   { id: 'config', nome: 'Configurações', grupo: 'projeto', desc: 'Curso, horários, habilitações, matrizes e turmas do semestre.' },
 ]
 const GRUPOS = { oferta: 'Oferta', conferencia: 'Conferência', projeto: 'Projeto' }

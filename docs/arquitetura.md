@@ -10,7 +10,7 @@ O Ofertar é uma aplicação web progressiva (PWA) que roda inteiramente no nave
 |---|---|---|
 | 1. Apresentação | `src/components/` | Telas: Início, Grade, Docentes, Matriz, Pendências, Versões, Documentos e Configurações (React + TypeScript) |
 | 2. Domínio | `src/lib/model.ts` | Regras do negócio: período da turma e matriz por ano de ingresso; conferência (choques, carga horária, matriz, obrigatórias); distribuição da carga horária docente (PAID); diferenças entre versões; novo semestre |
-| 3. Serviços | `src/lib/exportar.ts`, `src/lib/storage.ts` | Geração dos documentos (Word com a biblioteca `docx`, CSV e memorando); salvar, abrir e validar o arquivo de projeto; importar matriz em CSV |
+| 3. Serviços | `src/lib/exportar.ts`, `src/lib/exportarPdf.ts`, `src/lib/storage.ts` | Geração dos documentos (Word com a biblioteca `docx`, PDF com `jsPDF`, CSV e memorando); salvar, abrir e validar o arquivo de projeto; importar matriz em CSV |
 | 4. Persistência | navegador + arquivo | `localStorage` (salvamento automático), arquivo `.json` do projeto (File System Access API, com alternativa de download) e cache do service worker (uso offline) |
 
 As telas nunca gravam dados diretamente: elas chamam as regras do domínio, e o resultado é salvo pela camada de persistência a cada alteração.

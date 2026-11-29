@@ -59,7 +59,7 @@
   <div class="rodape">
     Francisco Diego Barros Barata<br>
     Laboratório Multidisciplinar de Ensino (LAMEN) · Universidade Federal do Amapá<br>
-    Versão 1.2.0 · novembro de 2026 · Software livre, licença MIT
+    Versão 1.3.0 · novembro de 2026 · Software livre, licença MIT
   </div>
 </section>
 
@@ -93,7 +93,7 @@
   <tr><td>Indica o docente de cada componente</td><td>Carga horária de cada docente, comparada com a prevista (PAID) e com o mínimo de ensino</td></tr>
   <tr><td>Cadastra as matrizes curriculares</td><td>Obrigatórias de cada período que ficaram fora da oferta; códigos que não existem na matriz da turma</td></tr>
   <tr><td>Guarda versões quando envia a oferta</td><td>O que mudou entre uma versão e outra</td></tr>
-  <tr><td>Clica em “Baixar”</td><td>Documentos em Word para discentes, docentes e Departamento, planilha de carga horária e rascunho de memorando</td></tr>
+  <tr><td>Clica em “Baixar”</td><td>Documentos em Word ou PDF para discentes, docentes e Departamento, planilha de carga horária e rascunho de memorando</td></tr>
 </table>
 <div class="dica">O Ofertar funciona no navegador, sem servidor. <b>Nenhum dado da oferta é enviado para a internet</b>: tudo fica no seu computador e no arquivo que você salvar.</div>
 
@@ -187,7 +187,7 @@
   <li>a lista de componentes, com turmas, CH e horário;</li>
   <li>o quadro da semana em todas as turmas, com eventuais choques de horário destacados.</li>
 </ul>
-<p>Em cada componente da lista, <b>Ver na grade</b> leva direto a ele. <b>Copiar resumo</b> copia a lista de componentes e horários, pronta para colar em um e-mail ao docente. <b>Baixar em Word</b> gera um documento com os dados de carga horária, os componentes e o quadro da semana do docente, para enviar a ele.</p>
+<p>Em cada componente da lista, <b>Ver na grade</b> leva direto a ele. <b>Copiar resumo</b> copia a lista de componentes e horários, pronta para colar em um e-mail ao docente. <b>Baixar em Word</b> e <b>Baixar em PDF</b> geram um documento com os dados de carga horária, os componentes e o quadro da semana do docente, para enviar a ele.</p>
 <figure><img src="../telas/19-docente-horario.png" alt=""><figcaption>Horário de um docente: dados de carga horária, componentes e quadro da semana.</figcaption></figure>
 <h3>Disponibilidade do docente</h3>
 <p>Em <b>Editar</b>, a seção <b>Disponibilidade</b> mostra os dias e turnos da semana. Clique para marcar <b>Não</b> onde o docente não pode dar aula, por exemplo "4ª feira à tarde".</p>
@@ -275,13 +275,13 @@
 <figure class="recorte"><img src="../telas/12-documentos.png" alt=""><figcaption>Aba Documentos.</figcaption></figure>
 <table>
   <tr><th>Documento</th><th>Conteúdo</th></tr>
-  <tr><td>Oferta para discentes (.docx)</td><td>Quadro de horários de cada turma, com a cor do ano de ingresso, módulos livres e observações.</td></tr>
-  <tr><td>Oferta para docentes (.docx)</td><td>Os quadros, mais a distribuição da carga horária docente, componentes a definir e docentes externos.</td></tr>
-  <tr><td>Quadro para o Departamento (.docx)</td><td>Uma linha por componente e docente, com a CH do docente e o horário no padrão do Sigaa (ex.: <code>T1234</code>), por habilitação, com coordenador e orientações.</td></tr>
+  <tr><td>Oferta para discentes (.docx ou .pdf)</td><td>Quadro de horários de cada turma, com a cor do ano de ingresso, módulos livres e observações.</td></tr>
+  <tr><td>Oferta para docentes (.docx ou .pdf)</td><td>Os quadros, mais a distribuição da carga horária docente, componentes a definir e docentes externos.</td></tr>
+  <tr><td>Quadro para o Departamento (.docx ou .pdf)</td><td>Uma linha por componente e docente, com a CH do docente e o horário no padrão do Sigaa (ex.: <code>T1234</code>), por habilitação, com coordenador e orientações.</td></tr>
   <tr><td>Planilha de carga horária (.csv)</td><td>CH prevista e alocada de cada docente, para abrir no Excel.</td></tr>
   <tr><td>Rascunho de memorando</td><td>Texto por colegiado, pedindo indicação ou confirmação de docentes de outros colegiados. Atualiza a cada mudança na oferta.</td></tr>
 </table>
-<p>Os documentos em Word trazem no rodapé a identificação do app, a data e a hora em que foram gerados e a numeração das páginas (ex.: <i>Gerado pelo Ofertar 1.2.0 em 22/10/2026 às 10:55 · Oferta 2027.1 · Página 1 de 3</i>). Assim fica fácil saber qual versão foi enviada.</p>
+<p>Cada documento tem dois botões: <b>Baixar .docx</b>, para editar no Word antes de enviar, e <b>Baixar .pdf</b>, pronto para enviar ou anexar a um processo, com o mesmo conteúdo e a mesma disposição. Os documentos trazem no rodapé a identificação do app, a data e a hora em que foram gerados e a numeração das páginas (ex.: <i>Gerado pelo Ofertar 1.3.0 em 22/10/2026 às 10:55 · Oferta 2027.1 · Página 1 de 3</i>). Assim fica fácil saber qual versão foi enviada.</p>
 <div class="duas">
   <figure><img src="../telas/16-word-discentes.png" alt=""><figcaption>Oferta para discentes.</figcaption></figure>
   <figure><img src="../telas/17-word-quadro.png" alt=""><figcaption>Quadro para o Departamento.</figcaption></figure>

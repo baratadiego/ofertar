@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Docente, Problema, Projeto, Semestre, Versao } from '../lib/types'
 import { diferencas, distribuicaoCH, minimoEnsino, semDocenteInterno, matrizDaTurma, nomeDocente, periodoDaTurma, resumoHorarios, rotuloStatus, rotuloTurma, turmaCurta, uid, type StatusCH } from '../lib/model'
 import { csvCargaHoraria, gerarDocx, gerarHorarioDocente, gerarQuadroDepartamento, memorandoExternos } from '../lib/exportar'
+import { gerarHorarioDocentePdf, gerarPdf, gerarQuadroDepartamentoPdf } from '../lib/exportarPdf'
 import { baixar } from '../lib/storage'
 import { Campo, Modal, Pill } from './ui'
 import { GradeTabela, type Preset } from './Grade'
@@ -56,6 +57,7 @@ function HorarioDocenteModal({ proj, sem, docente: d, onFechar, onEditar, irPara
         <span style={{ display: 'flex', gap: 8 }}>
           <button className="btn" onClick={copiar} title="Copia a lista de componentes e horários, para enviar ao docente">{copiado ? 'Copiado ✓' : 'Copiar resumo'}</button>
           <button className="btn" disabled={!itens.length} onClick={async () => { const b = await gerarHorarioDocente(proj, sem, d.id); baixar(b, `Horario_${(d.curto || d.nome).replace(/\s+/g, '_')}_${sem.rotulo.replace(/\W+/g, '_')}.docx`) }} title="Baixa o horário do docente em Word">Baixar em Word</button>
+          <button className="btn" disabled={!itens.length} onClick={() => baixar(gerarHorarioDocentePdf(proj, sem, d.id), `Horario_${(d.curto || d.nome).replace(/\s+/g, '_')}_${sem.rotulo.replace(/\W+/g, '_')}.pdf`)} title="Baixa o horário do docente em PDF">Baixar em PDF</button>
           <button className="btn pri" onClick={onFechar}>Fechar</button>
         </span>
       </>}>
@@ -454,32 +456,35 @@ export function ExportarView({ proj, sem, avisar, salvarArquivo }: { proj: Proje
   const internos = semDocenteInterno(proj, sem)
   const [gerando, setGerando] = useState('')
   const base = `Ofertas_${proj.config.sigla || 'Curso'}_${sem.rotulo.replace('.', '_')}`
-  const docx = async (tipo: 'discente' | 'docente') => {
-    setGerando(tipo)
-    try { baixar(await gerarDocx(proj, sem, tipo), `${base}_${tipo === 'discente' ? 'Discentes' : 'Docentes'}.docx`); avisar('Documento gerado') }
+  const nomeQuadro = `OFERTA_${sem.rotulo.replace('.', '_')}_${proj.config.sigla || 'CURSO'}_${[...proj.config.habilitacoes].sort((x, y) => y.nome.localeCompare(x.nome)).map(h => (h.abrev || h.nome)[0]).join('_')}`
+  const gerar = async (chave: string, fazer: () => Blob | Promise<Blob>, nome: string, ok: string) => {
+    setGerando(chave)
+    try { baixar(await fazer(), nome); avisar(ok) }
     catch (e) { avisar('Erro ao gerar o documento: ' + (e as Error).message) }
     finally { setGerando('') }
   }
+  const botoes = (chave: string, word: () => Promise<Blob>, pdf: () => Blob, nome: string, ok: string) => (
+    <div className="acoes" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <button className="btn pri" disabled={!!gerando} onClick={() => gerar(chave, word, nome + '.docx', ok)}>{gerando === chave ? 'Gerando…' : 'Baixar .docx'}</button>
+      <button className="btn" disabled={!!gerando} onClick={() => gerar(chave + '-pdf', pdf, nome + '.pdf', ok)}>{gerando === chave + '-pdf' ? 'Gerando…' : 'Baixar .pdf'}</button>
+    </div>
+  )
   return (
     <div className="secao">
       <div className="secao-topo"><div><h2>Documentos · {sem.rotulo}</h2><p>Tudo sai da mesma base: mudou na grade, mudou em todos os documentos.</p></div></div>
       <div className="grid2">
         <div className="cartao"><div className="cab"><h3>Oferta para discentes</h3></div><div className="pad">
-          <span className="muted">Grades de todas as turmas com componentes, CH e docentes, módulos livres e observações. Word (.docx), paisagem.</span>
-          <button className="btn pri" style={{ alignSelf: 'start' }} disabled={!!gerando} onClick={() => docx('discente')}>{gerando === 'discente' ? 'Gerando…' : 'Baixar .docx'}</button>
+          <span className="muted">Grades de todas as turmas com componentes, CH e docentes, módulos livres e observações. Word (.docx) ou PDF, paisagem.</span>
+          {botoes('discente', () => gerarDocx(proj, sem, 'discente'), () => gerarPdf(proj, sem, 'discente'), `${base}_Discentes`, 'Documento gerado')}
         </div></div>
         <div className="cartao"><div className="cab"><h3>Quadro de ofertas para o Departamento</h3></div><div className="pad">
-          <span className="muted">Uma linha por componente e docente, com a CH de cada docente e o horário no padrão do Sigaa (ex.: T1234), separado por habilitação, com o coordenador e as orientações do DCBS. Word (.docx).</span>
-          <button className="btn pri" style={{ alignSelf: 'start' }} disabled={!!gerando} onClick={async () => {
-            setGerando('quadro')
-            try { baixar(await gerarQuadroDepartamento(proj, sem), `OFERTA_${sem.rotulo.replace('.', '_')}_${proj.config.sigla || 'CURSO'}_${[...proj.config.habilitacoes].sort((x, y) => y.nome.localeCompare(x.nome)).map(h => (h.abrev || h.nome)[0]).join('_')}.docx`); avisar('Quadro do Departamento gerado') }
-            catch (e) { avisar('Erro ao gerar o quadro: ' + (e as Error).message) } finally { setGerando('') }
-          }}>{gerando === 'quadro' ? 'Gerando…' : 'Baixar .docx'}</button>
+          <span className="muted">Uma linha por componente e docente, com a CH de cada docente e o horário no padrão do Sigaa (ex.: T1234), separado por habilitação, com o coordenador e as orientações do DCBS. Word (.docx) ou PDF.</span>
+          {botoes('quadro', () => gerarQuadroDepartamento(proj, sem), () => gerarQuadroDepartamentoPdf(proj, sem), nomeQuadro, 'Quadro do Departamento gerado')}
           {proj.config.habilitacoes.some(h => !h.coordenador) && <small style={{ color: 'var(--warn)' }}>Informe o coordenador de cada habilitação em Configurações → Curso.</small>}
         </div></div>
         <div className="cartao"><div className="cab"><h3>Oferta para docentes e colegiado</h3></div><div className="pad">
-          <span className="muted">As grades, mais a distribuição da carga horária docente, os componentes com docente a definir e o quadro de docentes externos.</span>
-          <button className="btn pri" style={{ alignSelf: 'start' }} disabled={!!gerando} onClick={() => docx('docente')}>{gerando === 'docente' ? 'Gerando…' : 'Baixar .docx'}</button>
+          <span className="muted">As grades, mais a distribuição da carga horária docente, os componentes com docente a definir e o quadro de docentes externos. Word (.docx) ou PDF.</span>
+          {botoes('docente', () => gerarDocx(proj, sem, 'docente'), () => gerarPdf(proj, sem, 'docente'), `${base}_Docentes`, 'Documento gerado')}
         </div></div>
         <div className="cartao"><div className="cab"><h3>Planilha de carga horária</h3></div><div className="pad">
           <span className="muted">CSV (abre no Excel) com CH prevista, alocada e componentes de cada docente.</span>

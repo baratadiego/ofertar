@@ -106,7 +106,7 @@ export function Inicio({ proj, sem, mudarSem, problemas, irTurma, irAba }: Props
               <button className="atalho" onClick={() => irAba('docentes')}><b>Conferir CH docente</b><span>Prevista × alocada</span></button>
               <button className="atalho" onClick={() => irAba('matriz')}><b>Matriz × oferta</b><span>Obrigatórias de cada período</span></button>
               <button className="atalho" onClick={() => irAba('versoes')}><b>Guardar versão</b><span>{ultimaVersao ? `Última: ${ultimaVersao.nome}` : 'Nenhuma guardada ainda'}</span></button>
-              <button className="atalho" onClick={() => irAba('exportar')}><b>Gerar documentos</b><span>Word para discentes e docentes</span></button>
+              <button className="atalho" onClick={() => irAba('exportar')}><b>Gerar documentos</b><span>Word ou PDF para discentes e docentes</span></button>
             </div>
           </section>
         </div>
