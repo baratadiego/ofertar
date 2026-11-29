@@ -8,6 +8,6 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 export default defineConfig({
   base: "./",
   plugins: [react(), viteSingleFile()],
-  resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
+  resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
   build: { outDir: "dist", chunkSizeWarningLimit: 4000 },
 });

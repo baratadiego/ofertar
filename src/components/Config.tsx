@@ -15,10 +15,10 @@ const MODELO_CSV = [
   '3;DCBS0333;Atividade Curricular de Extensão – ACE I;90;obrigatoria',
   '0;DCBS0311;Herpetologia: Introdução aos Anfíbios e Répteis;60;optativa',
 ].join('\r\n') + '\r\n'
-const baixarModelo = () => baixar(new Blob(['\ufeff' + MODELO_CSV], { type: 'text/csv' }), 'modelo-matriz.csv')
+export const baixarModelo = () => baixar(new Blob(['\ufeff' + MODELO_CSV], { type: 'text/csv' }), 'modelo-matriz.csv')
 
 /** Lê o arquivo em UTF-8; se vier do Excel em ANSI (Windows-1252), decodifica nesse padrão para não estragar os acentos */
-async function lerTexto(f: File) {
+export async function lerTexto(f: File) {
   const buf = await f.arrayBuffer()
   try { return new TextDecoder('utf-8', { fatal: true }).decode(buf) } catch { return new TextDecoder('windows-1252').decode(buf) }
 }

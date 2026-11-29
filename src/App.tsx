@@ -7,6 +7,7 @@ import { GradeView, type Preset } from './components/Grade'
 import { Editor } from './components/Editor'
 import { DocentesView, ExportarView, MatrizView, PendenciasView, VersoesView } from './components/Views'
 import { ConfigView } from './components/Config'
+import { Assistente } from './components/Assistente'
 import exemplo from './data/exemplo.json'
 import { Inicio } from './components/Inicio'
 import { Icone } from './components/Icones'
@@ -54,7 +55,16 @@ export default function App() {
   const [aulaSel, setAulaSel] = useState<string | null>(null)
   const [editor, setEditor] = useState<{ id: string | null; preset?: Preset } | null>(null)
   const [toast, setToast] = useState('')
-  const [sujo, setSujo] = useState(false)
+  const [sujo, setSujoRaw] = useState(false)
+  // lembrete de salvar o arquivo: conta alterações e o tempo desde a primeira alteração não salva
+  const pendencia = useRef({ desde: 0, alteracoes: 0, proximo: 0 })
+  const [lembrete, setLembrete] = useState(false)
+  const setSujo = useCallback((v: boolean) => {
+    setSujoRaw(v)
+    const pd = pendencia.current
+    if (!v) { pendencia.current = { desde: 0, alteracoes: 0, proximo: 0 }; setLembrete(false) }
+    else { if (!pd.desde) pd.desde = Date.now(); pd.alteracoes++ }
+  }, [])
   const [nomeArq, setNomeArq] = useState<string | null>(null)
   const [abertura, setAbertura] = useState(false)
   const [recolhido, setRecolhido] = useState(() => pref('menu') === 'recolhido')
@@ -86,6 +96,19 @@ export default function App() {
   }, [proj])
 
   useEffect(() => { try { history.replaceState(null, '', '#' + aba) } catch { /* ignore */ } }, [aba])
+
+  // a cada minuto: sugere salvar o arquivo depois de 20 minutos ou 30 alterações sem salvar
+  useEffect(() => {
+    const verificar = () => {
+      const pd = pendencia.current
+      if (!pd.desde || Date.now() < pd.proximo) return
+      if (Date.now() - pd.desde > 20 * 60_000 || pd.alteracoes >= 30) setLembrete(true)
+    }
+    const t = window.setInterval(verificar, 60_000)
+    verificar()
+    return () => window.clearInterval(t)
+  }, [sujo])
+  const adiarLembrete = () => { const pd = pendencia.current; pd.proximo = Date.now() + 20 * 60_000; pd.desde = Date.now(); pd.alteracoes = 0; setLembrete(false) }
 
   const mudar = useCallback((fn: (p: Projeto) => void) => {
     setProj(prev => {
@@ -157,9 +180,15 @@ export default function App() {
   const problemas = useMemo(() => (proj && sem ? validar(proj, sem) : []), [proj, sem])
 
   const novoExemplo = () => { hist.current = { antes: [], depois: [] }; setProj(migrar(structuredClone(exemplo as unknown as Projeto))); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false); setAba('inicio') }
-  const novoBranco = () => { hist.current = { antes: [], depois: [] }; setProj(projetoEmBranco()); setAba('config'); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false) }
-  if (!proj || abertura) return <BoasVindas atual={proj ? `${proj.config.curso} · ${proj.config.instituicao}` : null} onContinuar={() => setAbertura(false)}
-    onAbrir={async () => { await abrir(); setAbertura(false) }} onExemplo={novoExemplo} onBranco={novoBranco} />
+  const [assistente, setAssistente] = useState(false)
+  const novoBranco = () => { hist.current = { antes: [], depois: [] }; setProj(projetoEmBranco()); setAba('config'); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false); setAssistente(false) }
+  const concluirAssistente = (p: Projeto) => { hist.current = { antes: [], depois: [] }; setProj(migrar(p)); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false); setAssistente(false); setAba(p.semestres[0].turmas.length ? 'grade' : 'config'); avisar('Curso criado. Salve o arquivo do projeto na pasta da coordenação.') }
+  if (!proj || abertura) return <>
+    <BoasVindas atual={proj ? `${proj.config.curso} · ${proj.config.instituicao}` : null} onContinuar={() => setAbertura(false)}
+      onAbrir={async () => { await abrir(); setAbertura(false) }} onExemplo={novoExemplo} onBranco={() => setAssistente(true)} />
+    {assistente && <Assistente base={projetoEmBranco()} onConcluir={concluirAssistente} onPular={novoBranco} onFechar={() => setAssistente(false)} />}
+    {toast && <div className="toast" role="status">{toast}</div>}
+  </>
   if (!sem) return <div className="vazio">Projeto sem semestres.</div>
 
   const turmaAtual = sem.turmas.some(t => t.id === turmaSel) ? turmaSel : ([...sem.turmas].sort((a, b) => b.ingresso - a.ingresso || a.habilitacao.localeCompare(b.habilitacao))[0]?.id ?? '')
@@ -258,6 +287,12 @@ export default function App() {
         }}
         onExcluir={id => { mudarSem(s => { s.aulas = s.aulas.filter(x => x.id !== id) }); setEditor(null); setAulaSel(null); avisar('Componente excluído. Use Desfazer se precisar.') }} />}
       {toast && <div className="toast" role="status">{toast}</div>}
+      {lembrete && sujo && !abertura && (
+        <div className="lembrete" role="alert">
+          <span>Há alterações que ainda não estão no arquivo do projeto{nomeArq ? ` (${nomeArq})` : ''}. Elas ficam neste navegador, mas o arquivo é a sua cópia de segurança.</span>
+          <span className="acoes"><button className="btn sm pri" onClick={() => salvar()}>Salvar arquivo</button><button className="btn sm ghost" onClick={adiarLembrete}>Lembrar depois</button></span>
+        </div>
+      )}
     </div>
   )
 }

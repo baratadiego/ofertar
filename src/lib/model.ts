@@ -63,6 +63,33 @@ export function moverBloco(c: Config, horarios: string[], de: string, para: stri
   return { horarios: [...new Set([...horarios.filter(h => !antigos.has(h)), ...novos])] }
 }
 
+/**
+ * Coloca um bloco de `n` aulas seguidas a partir da célula `cel`, dentro do mesmo turno.
+ * Se o turno acabar antes, coloca as que couberem. Devolve os novos horários e quantas entraram.
+ */
+export function inserirBloco(c: Config, horarios: string[], cel: string, n: number): { horarios: string[]; inseridas: number } {
+  const slots = todosSlots(c)
+  const [d, sl] = cel.split('-')
+  const i0 = slots.findIndex(s => s.id === sl)
+  if (i0 < 0 || n < 1) return { horarios, inseridas: 0 }
+  const novos: string[] = []
+  for (let i = i0; i < slots.length && novos.length < n && slots[i].turno === slots[i0].turno; i++) novos.push(`${d}-${slots[i].id}`)
+  const r = [...new Set([...horarios, ...novos])]
+  return { horarios: r, inseridas: r.length - horarios.length }
+}
+
+/** Célula vizinha para navegação e para mover pelo teclado: dia ± 1 ou horário ± 1 (no mesmo turno). */
+export function celulaVizinha(c: Config, cel: string, dir: 'esq' | 'dir' | 'cima' | 'baixo'): string | null {
+  const slots = todosSlots(c)
+  const [d, sl] = cel.split('-')
+  const i = slots.findIndex(s => s.id === sl)
+  if (i < 0) return null
+  if (dir === 'esq') return +d > 0 ? `${+d - 1}-${sl}` : null
+  if (dir === 'dir') return +d < c.dias.length - 1 ? `${+d + 1}-${sl}` : null
+  const j = dir === 'cima' ? i - 1 : i + 1
+  return j >= 0 && j < slots.length ? `${d}-${slots[j].id}` : null
+}
+
 export function rotuloCelula(c: Config, cel: string) {
   const [d, sl] = cel.split('-')
   const s = todosSlots(c).find(x => x.id === sl)
@@ -117,6 +144,44 @@ export function buscarEmTodas(c: Config, codigo: string) {
 }
 
 // ---------------- validação ----------------
+/** Turno ("M", "T", "N") de uma célula "dia-slot". */
+export function turnoDaCelula(c: Config, cel: string) {
+  const sl = cel.split('-')[1]
+  return c.turnos.find(t => t.slots.some(x => x.id === sl))?.id
+}
+
+/** O docente marcou esse dia e turno como indisponível? */
+export function docenteIndisponivelEm(c: Config, d: Docente | undefined, cel: string) {
+  if (!d?.indisponivel?.length) return false
+  return d.indisponivel.includes(`${cel.split('-')[0]}-${turnoDaCelula(c, cel)}`)
+}
+
+/**
+ * Situação de cada célula para um componente: "livre" quando a turma e todos os docentes
+ * estão livres, "ocupada" quando a turma ou algum docente já tem outra aula, e
+ * "indisponivel" quando algum docente marcou o dia e o turno como indisponível.
+ */
+export function situacaoCelulas(p: Projeto, s: Semestre, aula: Aula): Map<string, 'livre' | 'ocupada' | 'indisponivel'> {
+  const c = p.config
+  const doc = new Map(p.docentes.map(d => [d.id, d]))
+  const docentes = aula.alocacao.map(x => x.docente)
+  const ocupadas = new Set<string>()
+  for (const a of s.aulas) {
+    if (a.id === aula.id || a.moduloLivre) continue
+    const mesmaTurma = !aula.optativa && !a.optativa && a.turmas.some(t => aula.turmas.includes(t))
+    const mesmoDocente = a.alocacao.some(x => docentes.includes(x.docente))
+    if (mesmaTurma || mesmoDocente) a.horarios.forEach(h => ocupadas.add(h))
+  }
+  const r = new Map<string, 'livre' | 'ocupada' | 'indisponivel'>()
+  c.dias.forEach((_, d) => {
+    for (const sl of todosSlots(c)) {
+      const cel = `${d}-${sl.id}`
+      r.set(cel, docentes.some(id => docenteIndisponivelEm(c, doc.get(id), cel)) ? 'indisponivel' : ocupadas.has(cel) ? 'ocupada' : 'livre')
+    }
+  })
+  return r
+}
+
 export function validar(p: Projeto, s: Semestre): Problema[] {
   const c = p.config
   const probs: Problema[] = []
@@ -175,6 +240,22 @@ export function validar(p: Projeto, s: Semestre): Problema[] {
         texto: `${rotuloTurma(c, s, t, true)}: ${g.aulas.length} componentes no mesmo horário`,
         detalhe: `${g.aulas.map(nomeA).join(' × ')} — ${g.cels.map(x => rotuloCelula(c, x)).join(', ')}`,
         aulaIds: g.aulas.map(a => a.id), turmaId: t.id, celulas: g.cels,
+      })
+    }
+  }
+
+  // docente fora da disponibilidade informada
+  for (const a of s.aulas) {
+    if (a.moduloLivre) continue
+    for (const al of a.alocacao) {
+      const d = doc.get(al.docente)
+      const cels = a.horarios.filter(h => docenteIndisponivelEm(c, d, h))
+      if (!cels.length) continue
+      probs.push({
+        id: `indisp-turno:${a.id}:${al.docente}`, nivel: 'aviso', tipo: 'Fora da disponibilidade do docente',
+        texto: `${nomeDocente(d)} marcou como indisponível um horário de ${nomeA(a)}`,
+        detalhe: cels.map(x => rotuloCelula(c, x)).join(', '),
+        aulaIds: [a.id], docenteId: al.docente, celulas: cels, turmaId: a.turmas[0],
       })
     }
   }

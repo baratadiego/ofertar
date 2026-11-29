@@ -81,7 +81,7 @@ function tabela(cab: string[], linhas: string[][], larguras: number[]) {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     rows: [
-      new TableRow({ tableHeader: true, children: cab.map((x, i) => cel([p([t(x, { bold: true })])], { fill: 'D9E7E0', width: larguras[i] })) }),
+      new TableRow({ tableHeader: true, children: cab.map((x, i) => cel([p([t(x, { bold: true })])], { fill: 'DCE6F4', width: larguras[i] })) }),
       ...linhas.map(l => new TableRow({ children: l.map((x, i) => cel(x.split('\n').map(y => p(y)), { width: larguras[i] })) })),
     ],
   })
@@ -268,7 +268,7 @@ function tabelaCH(proj: Projeto, s: Semestre): (Paragraph | Table)[] {
     margins: { top: 30, bottom: 30, left: 70, right: 70 },
     children: [new Paragraph({ keepNext: o.keep, alignment: centro[i] ? AlignmentType.CENTER : undefined, children: [t(txt, { bold: o.bold, size: 15 })] })],
   })
-  const rows: TableRow[] = [new TableRow({ tableHeader: true, cantSplit: true, children: cab.map((x, i) => cx(x, i, { bold: true, fill: 'D9E7E0' })) })]
+  const rows: TableRow[] = [new TableRow({ tableHeader: true, cantSplit: true, children: cab.map((x, i) => cx(x, i, { bold: true, fill: 'DCE6F4' })) })]
   // colunas do docente (0, 4..7) aparecem só na primeira linha do grupo; as demais ficam vazias e sem borda interna
   const doGrupo = new Set([0, 4, 5, 6, 7, 8])
   for (const l of dist.comAulas) {
@@ -302,4 +302,96 @@ function tabelaCH(proj: Projeto, s: Semestre): (Paragraph | Table)[] {
       t(dist.indisponiveis.map(l => `${l.docente.nome} – ${l.docente.situacao === 'afastado' ? 'afastamento' : 'dispensado'}${l.docente.obs ? ` (${l.docente.obs})` : ''}${l.itens.length ? ` – ATENÇÃO: alocado(a) em ${l.itens.map(i => i.aula.codigo).join(', ')}` : ''}`).join('; ') + '.')] }))
   }
   return out
+}
+
+
+/** Horário de um docente (do curso ou de outro colegiado) no semestre, para enviar a ele. */
+export async function gerarHorarioDocente(proj: Projeto, s: Semestre, docenteId: string): Promise<Blob> {
+  const c = proj.config
+  const d = proj.docentes.find(x => x.id === docenteId)!
+  const nome = `${d.tratamento} ${d.nome}`.trim()
+  const LARG = 16838 - 1440 // A4 paisagem, menos as margens (dxa)
+  const itens = s.aulas.filter(a => a.alocacao.some(x => x.docente === d.id))
+    .map(a => ({ aula: a, ch: a.alocacao.filter(x => x.docente === d.id).reduce((t2, x) => t2 + (+x.ch || 0), 0) }))
+    .sort((a, b) => a.aula.codigo.localeCompare(b.aula.codigo))
+  const naGrade = itens.map(i => i.aula).filter(a => !a.moduloLivre && a.horarios.length)
+  const graduacao = itens.reduce((t2, i) => t2 + i.ch, 0)
+  const externo = d.vinculo === 'externo'
+  const pos = s.chPos?.[d.id] ?? 0
+  const prevista = s.chPrevista?.[d.id] ?? 0
+  const dxa = (w: number) => ({ size: w, type: WidthType.DXA })
+  const celD = (children: Paragraph[], w: number, fill?: string, span?: number, vmerge?: (typeof VerticalMergeType)[keyof typeof VerticalMergeType]) => new TableCell({
+    children, width: dxa(w), columnSpan: span, verticalMerge: vmerge, borders: bordas, verticalAlign: VerticalAlign.CENTER,
+    shading: fill ? { type: ShadingType.CLEAR, color: 'auto', fill } : undefined, margins: { top: 30, bottom: 30, left: 60, right: 60 },
+  })
+
+  const blocos: (Paragraph | Table)[] = [
+    p([t(`HORÁRIO DO DOCENTE · ${s.rotulo}`, { bold: true, size: 22 })], { align: AlignmentType.CENTER, after: 60 }),
+    p([t(nome, { bold: true, size: 20 })], { align: AlignmentType.CENTER, after: 40 }),
+    p([t(`${externo ? 'Docente de outro colegiado' : 'Docente do curso'} · Colegiado de ${c.curso}`, { size: 16, color: '555555' })], { align: AlignmentType.CENTER, after: 160 }),
+  ]
+
+  // resumo de carga horária
+  const resumo: [string, string][] = externo
+    ? [['CH neste curso', `${graduacao}h`], ['Aulas na grade', `${new Set(naGrade.flatMap(a => a.horarios)).size} h/a por semana`]]
+    : [['Graduação', `${graduacao}h`], ['Pós-graduação', pos ? `${pos}h` : '—'], ['Total de ensino', `${graduacao + pos}h`], ['Prevista (PAID)', prevista ? `${prevista}h` : '—'], ['Aulas na grade', `${new Set(naGrade.flatMap(a => a.horarios)).size} h/a por semana`]]
+  const wR = Math.floor(LARG / resumo.length)
+  blocos.push(new Table({ width: dxa(wR * resumo.length), columnWidths: resumo.map(() => wR), rows: [
+    new TableRow({ children: resumo.map(([k]) => celD([p([t(k, { bold: true, size: 15 })], { align: AlignmentType.CENTER })], wR, 'E3EEF9')) }),
+    new TableRow({ children: resumo.map(([, v]) => celD([p([t(v, { size: 18 })], { align: AlignmentType.CENTER })], wR)) }),
+  ] }), p('', { after: 160 }))
+
+  // componentes
+  const colsC = [1700, 5200, 3000, 900, LARG - 1700 - 5200 - 3000 - 900]
+  blocos.push(p([t('COMPONENTES CURRICULARES', { bold: true, size: 18 })], { after: 60 }))
+  blocos.push(new Table({ width: dxa(LARG), columnWidths: colsC, rows: [
+    new TableRow({ tableHeader: true, children: ['CÓDIGO', 'COMPONENTE', 'TURMAS', 'CH', 'HORÁRIO'].map((x, i) => celD([p([t(x, { bold: true })])], colsC[i], 'E3EEF9')) }),
+    ...itens.map(({ aula: a, ch }) => new TableRow({ cantSplit: true, children: [
+      a.codigo, a.nome + (a.alocacao.length > 1 ? ` (com ${a.alocacao.filter(x => x.docente !== d.id).map(x => nomeDocente(proj.docentes.find(y => y.id === x.docente))).join(', ')})` : ''),
+      a.turmas.map(x => turmaCurta(c, x)).join(' + '), `${ch}h`, a.moduloLivre ? 'Módulo livre' : (resumoHorarios(c, a.horarios) || 'Sem horário'),
+    ].map((x, i) => celD([p(x)], colsC[i])) })),
+  ] }), p('', { after: 160 }))
+
+  // quadro da semana
+  const usados = c.turnos.filter(tn => naGrade.some(a => a.horarios.some(h => tn.slots.some(sl => h.endsWith('-' + sl.id)))))
+  if (usados.length) {
+    const wH = 1100
+    const wD = Math.floor((LARG - wH) / c.dias.length)
+    const cols = [wH, ...c.dias.map(() => wD)]
+    const rows: TableRow[] = [new TableRow({ tableHeader: true, children: [celD([p([t('HORÁRIO', { bold: true, color: 'FFFFFF' })], { align: AlignmentType.CENTER })], wH, '0B3D84'),
+      ...c.dias.map(x => celD([p([t(x.toUpperCase(), { bold: true, color: 'FFFFFF' })], { align: AlignmentType.CENTER })], wD, '0B3D84'))] })]
+    for (const tn of usados) {
+      if (usados.length > 1 || tn.id === 'N') rows.push(new TableRow({ children: [celD([p([t(`TURNO DA ${tn.nome.toUpperCase()}`, { bold: true, size: 14 })], { align: AlignmentType.CENTER })], wH + wD * c.dias.length, 'E3EEF9', c.dias.length + 1)] }))
+      const grade = tn.slots.map(sl => c.dias.map((_, di) => naGrade.filter(a => a.horarios.includes(`${di}-${sl.id}`))))
+      tn.slots.forEach((sl, i) => rows.push(new TableRow({ cantSplit: true, children: [
+        celD([p([t(`${sl.inicio}–${sl.fim}`, { bold: true, size: 14 })], { align: AlignmentType.CENTER })], wH, 'F2F6FB'),
+        ...c.dias.map((_, di) => {
+          const as = grade[i][di]
+          const key = as.map(a => a.id).join('+')
+          const prev = i > 0 ? grade[i - 1][di].map(a => a.id).join('+') : null
+          const next = i < tn.slots.length - 1 ? grade[i + 1][di].map(a => a.id).join('+') : null
+          const vm = key && key === prev ? VerticalMergeType.CONTINUE : key && key === next ? VerticalMergeType.RESTART : undefined
+          if (vm === VerticalMergeType.CONTINUE) return celD([p('')], wD, as.length > 1 ? 'FBE3E0' : 'EAF3FC', undefined, vm)
+          return celD(as.length ? as.map(a => p([t(`${a.codigo} ${a.nome}`, { bold: true, size: 15, color: as.length > 1 ? 'B42318' : undefined }), t(` · ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')}`, { size: 14, color: '555555' })], { align: AlignmentType.CENTER })) : [p('')],
+            wD, as.length > 1 ? 'FBE3E0' : as.length ? 'EAF3FC' : undefined, undefined, vm)
+        }),
+      ] })))
+    }
+    blocos.push(p([t('QUADRO DA SEMANA', { bold: true, size: 18 })], { after: 60 }))
+    blocos.push(new Table({ width: dxa(LARG), columnWidths: cols, rows }))
+  }
+
+  const doc = new Document({
+    styles: { default: { document: { run: { font: FONT, size: 16 } } } },
+    sections: [{
+      properties: { page: { size: { orientation: PageOrientation.LANDSCAPE }, margin: { top: 720, bottom: 720, left: 720, right: 720, header: 360, footer: 360 } } },
+      footers: rodape(s),
+      headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
+        t(c.instituicao.toUpperCase(), { bold: true, size: 17, color: '777777' }),
+        ...(c.unidade ? [t('   |   ', { size: 17, color: 'AAAAAA' }), t(c.unidade.toUpperCase(), { size: 17, color: '777777' })] : []),
+      ] })] }) },
+      children: blocos,
+    }],
+  })
+  return Packer.toBlob(doc)
 }

@@ -37,6 +37,17 @@ Detalhes de cada campo: [`formato-do-projeto.md`](formato-do-projeto.md) e [`src
 
 ![Fluxo de trabalho](diagramas/fluxo-uso.svg)
 
+## Testes
+
+As regras do domínio (`src/lib/model.ts`) têm testes em `src/lib/model.test.ts`, com [Vitest](https://vitest.dev):
+- conferência (choques, aulas × CH, sem docente, afastado, código fora da matriz, disponibilidade);
+- distribuição da carga horária (pós, prevista, mínimo, redução PAID, CH dividida);
+- mover e inserir blocos;
+- células livres;
+- novo semestre.
+
+Rode com `pnpm test`. O workflow `.github/workflows/testes.yml` confere tipos, testes e build a cada envio para `main` e em cada pull request.
+
 ## Atualizar os diagramas
 
 Os diagramas são gerados por código, para ficarem coerentes com o projeto:

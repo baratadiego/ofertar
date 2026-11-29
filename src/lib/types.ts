@@ -45,6 +45,8 @@ export interface Docente {
   vinculo: Vinculo
   situacao: Situacao
   obs: string
+  /** dias e turnos em que o docente não pode dar aula: "dia-turno", ex.: "2-T" (quarta à tarde) */
+  indisponivel?: string[]
 }
 
 export interface Turma {

@@ -1,26 +1,29 @@
 {
   "name": "ofertar",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "description": "Organizador de ofertas de disciplinas para coordenações de curso",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
+    "docx": "9.0.2",
+    "mobile-drag-drop": "3.0.0-rc.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "docx": "9.0.2"
+    "react-dom": "^19.2.8"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.1.1",
-    "typescript": "~6.0.2",
+    "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
-    "@types/node": "^24.13.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "typescript": "~6.0.2",
     "vite": "^8.3.0",
-    "vite-plugin-singlefile": "2.0.3"
+    "vite-plugin-singlefile": "2.0.3",
+    "vitest": "5.1.1"
   }
 }

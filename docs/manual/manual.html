@@ -59,7 +59,7 @@
   <div class="rodape">
     Francisco Diego Barros Barata<br>
     Laboratório Multidisciplinar de Ensino (LAMEN) · Universidade Federal do Amapá<br>
-    Versão 1.1.0 · novembro de 2026 · Software livre, licença MIT
+    Versão 1.2.0 · novembro de 2026 · Software livre, licença MIT
   </div>
 </section>
 
@@ -118,8 +118,20 @@
 <ul>
   <li><b>Abrir arquivo de projeto</b>: um <code>.json</code> salvo antes, por exemplo na pasta da secretaria no OneDrive ou Google Drive.</li>
   <li><b>Explorar um curso de exemplo</b>: um curso fictício já montado, para conhecer o aplicativo.</li>
-  <li><b>Começar um curso novo</b>: leva a Configurações para cadastrar horários, habilitações e matrizes.</li>
+  <li><b>Começar um curso novo</b>: abre um assistente que monta o curso em seis passos (veja abaixo).</li>
 </ul>
+<h3>Assistente de curso novo</h3>
+<p>O assistente pede, um passo por vez:</p>
+<ol class="passos">
+  <li><b>Curso</b>: instituição, unidade, nome, sigla, habilitações e coordenadores.</li>
+  <li><b>Horários e regras</b>: turnos, sábado, número de períodos, horas por aula semanal e CH mínima de ensino.</li>
+  <li><b>Matrizes</b>: a planilha .csv de cada habilitação (há um modelo para baixar). Pode pular e importar depois.</li>
+  <li><b>Semestre e turmas</b>: o semestre que será montado e as turmas por ano de ingresso, com o período já calculado.</li>
+  <li><b>Docentes</b>: cole a lista, um nome por linha; termine com <code>(externo)</code> os de outro colegiado.</li>
+  <li><b>Conferir</b>: um resumo antes de criar o curso.</li>
+</ol>
+<figure><img src="../telas/21-assistente.png" alt=""><figcaption>Assistente de curso novo: escolha das turmas do semestre pelo ano de ingresso.</figcaption></figure>
+<p>Tudo pode ser ajustado depois em Configurações. <b>Pular o assistente</b> abre as Configurações com um curso em branco.</p>
 <h3>Onde ficam os dados</h3>
 <ul>
   <li><b>No navegador</b>: cada alteração é guardada automaticamente. Ao reabrir, você continua de onde parou.</li>
@@ -175,8 +187,15 @@
   <li>a lista de componentes, com turmas, CH e horário;</li>
   <li>o quadro da semana em todas as turmas, com eventuais choques de horário destacados.</li>
 </ul>
-<p>Em cada componente da lista, <b>Ver na grade</b> leva direto a ele. <b>Copiar resumo</b> copia a lista de componentes e horários, pronta para colar em um e-mail ao docente.</p>
+<p>Em cada componente da lista, <b>Ver na grade</b> leva direto a ele. <b>Copiar resumo</b> copia a lista de componentes e horários, pronta para colar em um e-mail ao docente. <b>Baixar em Word</b> gera um documento com os dados de carga horária, os componentes e o quadro da semana do docente, para enviar a ele.</p>
 <figure><img src="../telas/19-docente-horario.png" alt=""><figcaption>Horário de um docente: dados de carga horária, componentes e quadro da semana.</figcaption></figure>
+<h3>Disponibilidade do docente</h3>
+<p>Em <b>Editar</b>, a seção <b>Disponibilidade</b> mostra os dias e turnos da semana. Clique para marcar <b>Não</b> onde o docente não pode dar aula, por exemplo "4ª feira à tarde".</p>
+<ul>
+  <li>Na grade, esses períodos aparecem hachurados enquanto você marca os horários de um componente do docente.</li>
+  <li>Se um horário cair num período marcado como indisponível, a aba Pendências avisa: <i>Fora da disponibilidade do docente</i>.</li>
+</ul>
+<figure class="recorte"><img src="../telas/20-docente-disponibilidade.png" alt=""><figcaption>Disponibilidade no cadastro do docente: quarta à tarde e sábado de manhã marcados como indisponíveis.</figcaption></figure>
 
 <h2><span class="n">6</span>Montar a grade de cada turma</h2>
 <figure><img src="../telas/03-grade.png" alt=""><figcaption>Grade: turmas à esquerda, quadro da semana ao centro, componentes da turma à direita.</figcaption></figure>
@@ -190,6 +209,13 @@
 <figure><img src="../telas/06-editor-componente.png" alt=""><figcaption>Edição de componente: turmas, docentes e divisão da carga horária, outro colegiado, módulo livre e optativa.</figcaption></figure>
 <h3>Marcar os horários</h3>
 <p>Clique no componente no painel da direita: o quadro passa ao modo de marcação. Clique nas células para marcar ou desmarcar. A barra mostra quantas aulas por semana já foram marcadas e quantas a CH pede. Termine com <b>Concluir</b> ou <code>Esc</code>.</p>
+<p>Durante a marcação, o quadro ajuda a escolher:</p>
+<ul>
+  <li>Em <b>verde</b> ficam os horários em que a turma e os docentes do componente estão livres.</li>
+  <li><b>Hachurados</b> ficam os períodos que algum docente marcou como indisponível.</li>
+  <li>As células sem cor já estão ocupadas pela turma ou pelo docente em outro componente.</li>
+</ul>
+<p>Outra forma de marcar é <b>arrastar o componente do painel da direita para o quadro</b>. As aulas que faltam (pela CH) entram seguidas a partir da célula onde você soltar, dentro do mesmo turno.</p>
 <figure><img src="../telas/04-grade-marcando.png" alt=""><figcaption>Marcando os horários de um componente. Choques aparecem em vermelho, com “!”.</figcaption></figure>
 <h3>Mudar o dia ou o horário arrastando</h3>
 <p>Para levar uma aula para outro dia ou horário, arraste o bloco no quadro e solte na célula de destino.</p>
@@ -200,7 +226,11 @@
   <li>Choques com outras aulas aparecem na hora, em vermelho.</li>
   <li><b>Desfazer</b> volta à posição anterior.</li>
 </ul>
-<p>Em turma conjunta, a mudança vale para todas as turmas do componente. O arrastar funciona com mouse ou touchpad.</p>
+<p>Em turma conjunta, a mudança vale para todas as turmas do componente.</p>
+<ul>
+  <li><b>Tablet:</b> toque e segure o bloco por um instante, depois arraste.</li>
+  <li><b>Teclado:</b> as setas andam pelas células, <code>Enter</code> marca ou desmarca, e <code>Alt</code> + setas movem o bloco da célula para o dia ou horário vizinho.</li>
+</ul>
 <h3>Situações comuns</h3>
 <table>
   <tr><th>Situação</th><th>Como fazer</th></tr>
@@ -251,7 +281,7 @@
   <tr><td>Planilha de carga horária (.csv)</td><td>CH prevista e alocada de cada docente, para abrir no Excel.</td></tr>
   <tr><td>Rascunho de memorando</td><td>Texto por colegiado, pedindo indicação ou confirmação de docentes de outros colegiados. Atualiza a cada mudança na oferta.</td></tr>
 </table>
-<p>Os documentos em Word trazem no rodapé a identificação do app, a data e a hora em que foram gerados e a numeração das páginas (ex.: <i>Gerado pelo Ofertar 1.1.0 em 22/10/2026 às 10:55 · Oferta 2027.1 · Página 1 de 3</i>). Assim fica fácil saber qual versão foi enviada.</p>
+<p>Os documentos em Word trazem no rodapé a identificação do app, a data e a hora em que foram gerados e a numeração das páginas (ex.: <i>Gerado pelo Ofertar 1.2.0 em 22/10/2026 às 10:55 · Oferta 2027.1 · Página 1 de 3</i>). Assim fica fácil saber qual versão foi enviada.</p>
 <div class="duas">
   <figure><img src="../telas/16-word-discentes.png" alt=""><figcaption>Oferta para discentes.</figcaption></figure>
   <figure><img src="../telas/17-word-quadro.png" alt=""><figcaption>Quadro para o Departamento.</figcaption></figure>
@@ -273,6 +303,7 @@
   <li><b>Uma pessoa edita por vez.</b> Se duas pessoas editarem o mesmo arquivo ao mesmo tempo, vale a última gravação; o aplicativo não junta alterações.</li>
   <li><b>Vários cursos podem usar o Ofertar ao mesmo tempo</b>, cada um com o seu arquivo. Um nunca vê os dados do outro.</li>
   <li><b>Fechar projeto e limpar este navegador</b>, em Configurações, apaga só a cópia do navegador; o arquivo salvo não é afetado.</li>
+  <li><b>Lembrete de salvar:</b> depois de 20 minutos ou 30 alterações sem salvar o arquivo, aparece um aviso no canto da tela, com <b>Salvar arquivo</b> e <b>Lembrar depois</b>.</li>
 </ul>
 <figure><img src="../telas/15-tela-inicial-continuar.png" alt=""><figcaption>A tela inicial permite continuar o projeto aberto, abrir outro arquivo ou começar outro curso.</figcaption></figure>
 

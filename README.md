@@ -26,9 +26,9 @@ No Ofertar existe **uma base só**: você monta a grade e o resto é calculado a
 
 | Área | Recursos |
 |---|---|
-| **Grade** | Quadro semanal por turma (manhã, tarde e noite), marcação de horários por clique, turmas conjuntas (ex.: Lic. + Bach.), vários docentes por componente com divisão de CH, módulo livre, optativas, cores por ano de ingresso, painéis recolhíveis |
-| **Conferência automática** | Choque de horário de docente e de turma; docente afastado alocado; CH do docente maior que a do componente; aulas por semana × CH; componente sem docente; CH alocada × prevista (PAID) e mínimo de ensino; obrigatórias do período fora da oferta; códigos fora da matriz da turma |
-| **Docentes** | Carga horária somada da grade, CH na pós-graduação, função, redução PAID, horário semanal de cada docente |
+| **Grade** | Quadro semanal por turma (manhã, tarde e noite), marcação por clique ou arrastando o componente para o quadro, horários livres destacados em verde, blocos arrastáveis para mudar o dia (também no tablet e pelo teclado), turmas conjuntas (ex.: Lic. + Bach.), vários docentes por componente com divisão de CH, módulo livre, optativas, cores por ano de ingresso, painéis recolhíveis |
+| **Conferência automática** | Choque de horário de docente e de turma; docente afastado alocado; CH do docente maior que a do componente; aulas por semana × CH; componente sem docente; CH alocada × prevista (PAID) e mínimo de ensino; obrigatórias do período fora da oferta; códigos fora da matriz da turma; horário fora da disponibilidade do docente |
+| **Docentes** | Carga horária somada da grade, CH na pós-graduação, função, redução PAID, disponibilidade por dia e turno, janela de horário de cada docente (inclusive de outros colegiados) com exportação em Word |
 | **Matriz** | Várias matrizes por habilitação, escolhidas pelo ano de ingresso da turma; importação por CSV com modelo |
 | **Versões** | Guarda a versão enviada e mostra exatamente o que mudou (horários, docentes, CH, turmas) |
 | **Documentos** | Word para discentes; Word para docentes (com distribuição da CH, docentes a definir e externos); **quadro de ofertas para o Departamento** com horário no padrão Sigaa (ex.: `T1234`); planilha de CH (CSV); rascunho de memorando por colegiado |
@@ -39,8 +39,8 @@ Os dados ficam **no navegador e no arquivo `.json`** que você salvar. Nada da o
 ## Como usar
 
 1. Abra https://ofertar-cyan.vercel.app no Chrome ou no Edge (ou o arquivo `app/index.html`).
-2. Escolha **Explorar um curso de exemplo** para conhecer, ou **Começar um curso novo**.
-3. Em **Configurações**, cadastre habilitações, horários, matrizes (CSV) e turmas do semestre. Na aba **Docentes**, cadastre os docentes.
+2. Escolha **Explorar um curso de exemplo** para conhecer, ou **Começar um curso novo**: um assistente monta o curso em seis passos (curso, horários, matrizes, turmas e docentes).
+3. Ajuste o que precisar em **Configurações** e na aba **Docentes**.
 4. Monte a **Grade** de cada turma e acompanhe **Pendências**.
 5. Use **Salvar arquivo** para gravar o `.json` na pasta da coordenação (OneDrive, Google Drive). Esse arquivo é a cópia de segurança e o que outra pessoa abre para continuar o trabalho.
 6. Em **Documentos**, baixe os arquivos para discentes, docentes e Departamento.
@@ -73,6 +73,7 @@ python scripts/importar_docx.py Ofertas_2027_1.docx meu-projeto.json 2027.1 \
 pnpm install
 pnpm dev      # servidor local de desenvolvimento
 pnpm build    # gera dist/ (index.html autocontido + manifesto, ícones e service worker)
+pnpm test     # testes das regras (conferência, carga horária, mover blocos, novo semestre…)
 ```
 
 React + TypeScript + Vite. Os documentos Word são gerados no navegador com [`docx`](https://github.com/dolanmiu/docx). O build é um único HTML (`vite-plugin-singlefile`), por isso o app funciona publicado num endereço e também aberto direto do computador.

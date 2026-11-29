@@ -1,0 +1,198 @@
+import { useState } from 'react'
+import type { ComponenteMatriz, Docente, Habilitacao, Matriz, Projeto, Turma } from '../lib/types'
+import { uid } from '../lib/model'
+import { baixarModelo, lerCSVMatriz, lerTexto } from './Config'
+import { Campo, Modal } from './ui'
+
+type Hab = Habilitacao & { matriz?: { nome: string; ingressoDe: number; componentes: ComponenteMatriz[]; arquivo: string } }
+
+const PASSOS = ['Curso', 'Horários e regras', 'Matrizes', 'Semestre e turmas', 'Docentes', 'Conferir'] as const
+
+/**
+ * Assistente de primeiro uso: monta um projeto novo em seis passos, a partir do projeto em branco.
+ * Tudo pode ser ajustado depois em Configurações.
+ */
+export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Projeto; onConcluir: (p: Projeto) => void; onPular: () => void; onFechar: () => void }) {
+  const sem0 = base.semestres[0]
+  const [passo, setPasso] = useState(0)
+  const [curso, setCurso] = useState({ instituicao: '', unidade: '', curso: '', sigla: '' })
+  const [tipoHab, setTipoHab] = useState<'unica' | 'lic-bach' | 'outras'>('lic-bach')
+  const [habs, setHabs] = useState<Hab[]>([{ id: 'LIC', nome: 'Licenciatura', abrev: 'Lic.', coordenador: '' }, { id: 'BACH', nome: 'Bacharelado', abrev: 'Bach.', coordenador: '' }])
+  const [sabado, setSabado] = useState(false)
+  const [turnosUsados, setTurnosUsados] = useState<string[]>(['M', 'T'])
+  const [chAula, setChAula] = useState(base.config.chPorAulaSemanal || 15)
+  const [chMin, setChMin] = useState(base.config.chMinimaEnsino ?? 120)
+  const [niveis, setNiveis] = useState(base.config.niveis || 8)
+  const [ano, setAno] = useState(sem0.ano)
+  const [periodo, setPeriodo] = useState(sem0.periodo)
+  const [ingressos, setIngressos] = useState<Record<string, number[]>>({})
+  const [docentesTxt, setDocentesTxt] = useState('')
+  const [erroCsv, setErroCsv] = useState('')
+
+  const escolherTipo = (t: typeof tipoHab) => {
+    setTipoHab(t)
+    if (t === 'unica') setHabs([{ id: 'UNICA', nome: 'Habilitação única', abrev: '', coordenador: '' }])
+    if (t === 'lic-bach') setHabs([{ id: 'LIC', nome: 'Licenciatura', abrev: 'Lic.', coordenador: '' }, { id: 'BACH', nome: 'Bacharelado', abrev: 'Bach.', coordenador: '' }])
+    if (t === 'outras') setHabs(h => h.length ? h : [{ id: 'H1', nome: '', abrev: '', coordenador: '' }])
+  }
+  const setHab = (i: number, mud: Partial<Hab>) => setHabs(h => h.map((x, j) => (j === i ? { ...x, ...mud } : x)))
+
+  // anos de ingresso que cabem no curso neste semestre: período = (ano − ingresso) × 2 + período
+  const anosPossiveis = Array.from({ length: Math.ceil(niveis / 2) + 1 }, (_, k) => ano - k).filter(a => (ano - a) * 2 + periodo <= niveis + 1)
+  const ingressosDe = (h: string) => ingressos[h] ?? anosPossiveis.filter(a => (ano - a) * 2 + periodo <= niveis)
+  const alternarIngresso = (h: string, a: number) => setIngressos(m => { const atual = m[h] ?? ingressosDe(h); return { ...m, [h]: atual.includes(a) ? atual.filter(x => x !== a) : [...atual, a].sort((x, y) => y - x) } })
+
+  const importar = async (i: number, f: File | undefined) => {
+    if (!f) return
+    setErroCsv('')
+    const comps = lerCSVMatriz(await lerTexto(f))
+    if (!comps.length) { setErroCsv(`Não encontrei componentes em ${f.name}. Confira o modelo.`); return }
+    setHab(i, { matriz: { nome: habs[i].matriz?.nome || `Matriz ${habs[i].nome}`.trim(), ingressoDe: habs[i].matriz?.ingressoDe ?? ano - 4, componentes: comps, arquivo: f.name } })
+  }
+
+  const docentes: Docente[] = docentesTxt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    const externo = /\((externo|outro colegiado)\)\s*$/i.test(l)
+    const nome = l.replace(/\((externo|outro colegiado)\)\s*$/i, '').trim()
+    return { id: uid('d'), nome, curto: nome.split(/\s+/).slice(0, 2).join(' '), tratamento: '', vinculo: externo ? 'externo' : 'curso', situacao: 'ativo', obs: '' }
+  })
+  const turmas: Turma[] = habs.flatMap(h => ingressosDe(h.id).map(a => ({ id: `${a}-${h.id}`, ingresso: a, habilitacao: h.id, nota: '' })))
+  const habsOk = habs.length > 0 && habs.every(h => h.nome.trim() && h.id.trim())
+  const podeAvancar = passo === 0 ? !!curso.curso.trim() && !!curso.instituicao.trim() && habsOk : passo === 1 ? turnosUsados.length > 0 : true
+
+  const montar = (): Projeto => {
+    const c = structuredClone(base.config)
+    const dias = sabado ? c.dias : c.dias.filter(d => !/s[áa]bado/i.test(d))
+    const matrizes: Matriz[] = habs.filter(h => h.matriz).map(h => ({ id: uid('m'), habilitacao: h.id, nome: h.matriz!.nome, ingressoDe: h.matriz!.ingressoDe, ingressoAte: 9999, componentes: h.matriz!.componentes }))
+    return {
+      ...base,
+      config: {
+        ...c, instituicao: curso.instituicao.trim(), unidade: curso.unidade.trim() || undefined, curso: curso.curso.trim(), sigla: (curso.sigla.trim() || curso.curso.trim().slice(0, 4)).toUpperCase(),
+        habilitacoes: habs.map(({ matriz: _m, ...h }) => ({ ...h, id: h.id.trim().toUpperCase(), coordenador: h.coordenador?.trim() || undefined })),
+        dias, turnos: c.turnos.filter(t => turnosUsados.includes(t.id)), chPorAulaSemanal: chAula, chMinimaEnsino: chMin, niveis, matrizes,
+        quadroDepartamento: { cabecalho: [curso.instituicao, curso.unidade].filter(Boolean).map(x => x.toUpperCase()).join('\n'), orientacoes: c.quadroDepartamento?.orientacoes ?? '' },
+      },
+      docentes,
+      semestres: [{ ...structuredClone(sem0), id: `${ano}-${periodo}`, rotulo: `${ano}.${periodo}`, ano, periodo, turmas, atualizadoEm: new Date().toISOString() }],
+    }
+  }
+
+  return (
+    <Modal titulo={`Novo curso · passo ${passo + 1} de ${PASSOS.length}: ${PASSOS[passo]}`} onClose={onFechar} largura={760}
+      rodape={<>
+        <button className="btn ghost" onClick={onPular} title="Abre as Configurações com um projeto em branco">Pular o assistente</button>
+        <span style={{ display: 'flex', gap: 8 }}>
+          {passo > 0 && <button className="btn" onClick={() => setPasso(passo - 1)}>Voltar</button>}
+          {passo < PASSOS.length - 1
+            ? <button className="btn pri" disabled={!podeAvancar} onClick={() => setPasso(passo + 1)}>Continuar</button>
+            : <button className="btn pri" onClick={() => onConcluir(montar())}>Criar o curso</button>}
+        </span>
+      </>}>
+      <ol className="passos-assist" aria-label="Passos">
+        {PASSOS.map((p, i) => <li key={p} className={i === passo ? 'atual' : i < passo ? 'feito' : ''}>{p}</li>)}
+      </ol>
+
+      {passo === 0 && <>
+        <div className="linha">
+          <Campo rotulo="Instituição"><input className="inp" autoFocus value={curso.instituicao} placeholder="Ex.: Universidade Federal do Amapá" onChange={e => setCurso({ ...curso, instituicao: e.target.value })} /></Campo>
+          <Campo rotulo="Departamento ou unidade (opcional)"><input className="inp" value={curso.unidade} onChange={e => setCurso({ ...curso, unidade: e.target.value })} /></Campo>
+        </div>
+        <div className="linha">
+          <Campo rotulo="Curso"><input className="inp" value={curso.curso} placeholder="Ex.: Ciências Biológicas" onChange={e => setCurso({ ...curso, curso: e.target.value })} /></Campo>
+          <Campo rotulo="Sigla" style={{ flex: '0 0 140px' }}><input className="inp" value={curso.sigla} placeholder="Ex.: CBIO" onChange={e => setCurso({ ...curso, sigla: e.target.value })} /></Campo>
+        </div>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Habilitações do curso</div>
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 8 }}>
+            {([['lic-bach', 'Licenciatura e Bacharelado'], ['unica', 'Uma habilitação só'], ['outras', 'Outras']] as const).map(([v, r]) => (
+              <label key={v} className="check"><input type="radio" name="tipoHab" checked={tipoHab === v} onChange={() => escolherTipo(v)} />{r}</label>
+            ))}
+          </div>
+          {habs.map((h, i) => (
+            <div key={i} className="linha" style={{ alignItems: 'end' }}>
+              <Campo rotulo="Nome"><input className="inp" value={h.nome} disabled={tipoHab !== 'outras'} onChange={e => setHab(i, { nome: e.target.value, id: tipoHab === 'outras' ? (e.target.value.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 5).toUpperCase() || `H${i + 1}`) : h.id, abrev: e.target.value.slice(0, 4) + (e.target.value.length > 4 ? '.' : '') })} /></Campo>
+              <Campo rotulo="Coordenador(a) (opcional)"><input className="inp" value={h.coordenador ?? ''} onChange={e => setHab(i, { coordenador: e.target.value })} /></Campo>
+              {tipoHab === 'outras' && habs.length > 1 && <button className="btn ghost sm" aria-label="Remover habilitação" onClick={() => setHabs(habs.filter((_, j) => j !== i))}>✕</button>}
+            </div>
+          ))}
+          {tipoHab === 'outras' && <button className="btn sm" onClick={() => setHabs([...habs, { id: `H${habs.length + 1}`, nome: '', abrev: '', coordenador: '' }])}>+ Habilitação</button>}
+        </div>
+      </>}
+
+      {passo === 1 && <>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Turnos em que o curso tem aula</div>
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+            {base.config.turnos.map(t => (
+              <label key={t.id} className="check"><input type="checkbox" checked={turnosUsados.includes(t.id)} onChange={e => setTurnosUsados(e.target.checked ? [...turnosUsados, t.id] : turnosUsados.filter(x => x !== t.id))} />
+                {t.nome} <span className="muted">({t.slots[0].inicio}–{t.slots[t.slots.length - 1].fim}, {t.slots.length} aulas)</span></label>
+            ))}
+            <label className="check"><input type="checkbox" checked={sabado} onChange={e => setSabado(e.target.checked)} />Aulas no sábado</label>
+          </div>
+          <p className="muted" style={{ fontSize: 12.5, margin: '6px 0 0' }}>O horário de início e fim de cada aula pode ser ajustado depois em Configurações → Horários.</p>
+        </div>
+        <div className="linha">
+          <Campo rotulo="Períodos do curso"><input className="inp num" type="number" min={1} max={14} value={niveis} onChange={e => setNiveis(+e.target.value || 8)} /></Campo>
+          <Campo rotulo="Horas de um componente por aula semanal"><input className="inp num" type="number" min={1} value={chAula} onChange={e => setChAula(+e.target.value || 15)} /></Campo>
+          <Campo rotulo="CH mínima de ensino do docente no semestre"><input className="inp num" type="number" min={0} value={chMin} onChange={e => setChMin(+e.target.value || 0)} /></Campo>
+        </div>
+        <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Exemplo: com 15, um componente de 60h tem 4 aulas por semana. O mínimo de ensino considera graduação e pós-graduação juntas.</p>
+      </>}
+
+      {passo === 2 && <>
+        <p style={{ margin: 0 }}>Importe a matriz curricular de cada habilitação a partir de uma planilha (.csv) com: período, código, nome, carga horária e natureza. Se o curso tiver matriz antiga e nova, importe a mais recente aqui e a outra depois, em Configurações.</p>
+        <div><button className="btn sm ghost" onClick={baixarModelo}>Baixar modelo .csv</button></div>
+        {habs.map((h, i) => (
+          <div key={h.id + i} className="cartao" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <b>{h.nome || 'Habilitação'}</b>
+            <div className="linha" style={{ alignItems: 'end' }}>
+              <Campo rotulo="Arquivo .csv"><input className="inp" type="file" accept=".csv,.txt,text/csv" onChange={e => importar(i, e.target.files?.[0])} /></Campo>
+              {h.matriz && <Campo rotulo="Vale para turmas com ingresso a partir de" style={{ flex: '0 0 240px' }}><input className="inp num" type="number" value={h.matriz.ingressoDe} onChange={e => setHab(i, { matriz: { ...h.matriz!, ingressoDe: +e.target.value } })} /></Campo>}
+            </div>
+            {h.matriz && <span className="status ok" style={{ alignSelf: 'flex-start' }}>{h.matriz.componentes.length} componentes de {h.matriz.arquivo} ({h.matriz.componentes.filter(x => x.natureza === 'obrigatoria').length} obrigatórios)</span>}
+          </div>
+        ))}
+        {erroCsv && <span className="status err">{erroCsv}</span>}
+        <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Pode pular este passo e importar depois. Sem matriz, o app não confere códigos nem obrigatórias do período.</p>
+      </>}
+
+      {passo === 3 && <>
+        <div className="linha">
+          <Campo rotulo="Ano do semestre que vai montar" style={{ flex: '0 0 200px' }}><input className="inp num" type="number" value={ano} onChange={e => setAno(+e.target.value)} /></Campo>
+          <Campo rotulo="Período" style={{ flex: '0 0 120px' }}><select className="inp" value={periodo} onChange={e => setPeriodo(+e.target.value)}><option value={1}>1</option><option value={2}>2</option></select></Campo>
+        </div>
+        <p style={{ margin: 0 }}>Marque as turmas que terão aula em {ano}.{periodo}, pelo ano de ingresso. O período de cada turma é calculado automaticamente.</p>
+        {habs.map(h => (
+          <div key={h.id}>
+            <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>{h.nome}</div>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              {anosPossiveis.map(a => (
+                <label key={a} className="check"><input type="checkbox" checked={ingressosDe(h.id).includes(a)} onChange={() => alternarIngresso(h.id, a)} />
+                  Ingresso {a} <span className="muted">({(ano - a) * 2 + periodo}º período)</span></label>
+              ))}
+            </div>
+          </div>
+        ))}
+      </>}
+
+      {passo === 4 && <>
+        <p style={{ margin: 0 }}>Cole a lista de docentes, um nome completo por linha. Para docente de outro colegiado, termine a linha com <code>(externo)</code>. Forma de tratamento, nome na grade e disponibilidade podem ser ajustados depois na aba Docentes.</p>
+        <textarea className="inp" rows={10} value={docentesTxt} placeholder={'Ana Paula Moreira\nCarlos Eduardo Lima\nJoana Ribeiro (externo)'} onChange={e => setDocentesTxt(e.target.value)} />
+        <span className="muted" style={{ fontSize: 12.5 }}>{docentes.length} docente(s){docentes.some(d => d.vinculo === 'externo') ? `, ${docentes.filter(d => d.vinculo === 'externo').length} de outro colegiado` : ''}.</span>
+      </>}
+
+      {passo === 5 && (
+        <table className="lt">
+          <tbody>
+            <tr><th>Curso</th><td>{curso.curso} {curso.sigla && `(${curso.sigla.toUpperCase()})`} · {curso.instituicao}{curso.unidade && ` · ${curso.unidade}`}</td></tr>
+            <tr><th>Habilitações</th><td>{habs.map(h => h.nome + (h.coordenador ? ` (coord. ${h.coordenador})` : '')).join(' · ')}</td></tr>
+            <tr><th>Turnos</th><td>{base.config.turnos.filter(t => turnosUsados.includes(t.id)).map(t => t.nome).join(', ')}{sabado ? ', com sábado' : ''}</td></tr>
+            <tr><th>Regras</th><td>{niveis} períodos · {chAula}h por aula semanal · mínimo de {chMin}h de ensino</td></tr>
+            <tr><th>Matrizes</th><td>{habs.filter(h => h.matriz).map(h => `${h.nome}: ${h.matriz!.componentes.length} componentes`).join(' · ') || <span className="muted">nenhuma (importe depois em Configurações)</span>}</td></tr>
+            <tr><th>Semestre</th><td>{ano}.{periodo} com {turmas.length} turma(s)</td></tr>
+            <tr><th>Docentes</th><td>{docentes.length || <span className="muted">nenhum (cadastre depois na aba Docentes)</span>}</td></tr>
+          </tbody>
+        </table>
+      )}
+    </Modal>
+  )
+}

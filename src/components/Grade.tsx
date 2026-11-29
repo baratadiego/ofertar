@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Aula, Problema, Projeto, Semestre } from '../lib/types'
-import { aulasEsperadas, corDocente, corTurma, habil, matrizDaTurma, moverBloco, rotuloCelula, nomeDocente, periodoDaTurma, rotuloTurma, sugereModuloLivre, turmaCurta } from '../lib/model'
+import { aulasEsperadas, celulaVizinha, corDocente, corTurma, habil, inserirBloco, matrizDaTurma, moverBloco, situacaoCelulas, rotuloCelula, nomeDocente, periodoDaTurma, rotuloTurma, sugereModuloLivre, turmaCurta } from '../lib/model'
 
 export type Preset = { turmaId?: string; horario?: string; codigo?: string; nome?: string; ch?: number }
 
@@ -16,11 +16,34 @@ interface TabelaProps {
   onCelula?: (cel: string, aulasNaCelula: Aula[]) => void
   /** quando presente, os blocos podem ser arrastados para outra célula */
   onMover?: (aulaId: string, de: string, para: string) => void
+  /** situação das células (livre, ocupada, indisponível) para o componente em marcação ou sendo arrastado */
+  situacaoPara?: (aulaId: string) => Map<string, 'livre' | 'ocupada' | 'indisponivel'> | undefined
+  /** componente arrastado de fora da tabela (painel lateral) */
+  focoExterno?: string | null
+  /** soltar um componente vindo do painel lateral */
+  onInserir?: (aulaId: string, cel: string) => void
 }
 
-export function GradeTabela({ proj, aulas, turnos, conflitos, selecionada, pintando, mostrarTurma, cor, onCelula, onMover }: TabelaProps) {
+export function GradeTabela({ proj, aulas, turnos, conflitos, selecionada, pintando, mostrarTurma, cor, onCelula, onMover, situacaoPara, focoExterno, onInserir }: TabelaProps) {
   const [alvo, setAlvo] = useState<string | null>(null)
-  const [arrastando, setArrastando] = useState(false)
+  const [arrastandoId, setArrastandoId] = useState<string | null>(null)
+  const foco = arrastandoId ?? focoExterno ?? (pintando ? selecionada : null)
+  const tabela = useRef<HTMLTableElement>(null)
+  const [celFoco, setCelFoco] = useState<string | null>(null)
+  const focar = (cel: string) => { setCelFoco(cel); requestAnimationFrame(() => tabela.current?.querySelector<HTMLElement>(`[data-cel="${cel}"]`)?.focus()) }
+  const teclado = (e: React.KeyboardEvent, cel: string, as: Aula[]) => {
+    const dir = ({ ArrowLeft: 'esq', ArrowRight: 'dir', ArrowUp: 'cima', ArrowDown: 'baixo' } as const)[e.key as 'ArrowLeft']
+    if (dir) {
+      e.preventDefault()
+      let viz = celulaVizinha(c, cel, dir)
+      while (viz && !tabela.current?.querySelector(`[data-cel="${viz}"]`)) viz = celulaVizinha(c, viz, dir) // pula turnos ocultos
+      if (!viz) return
+      const mover = e.altKey && onMover && as.length ? (as.find(a => a.id === selecionada) ?? as[0]) : null
+      if (mover) onMover!(mover.id, cel, viz)
+      focar(viz)
+    } else if ((e.key === 'Enter' || e.key === ' ') && onCelula) { e.preventDefault(); onCelula(cel, as) }
+  }
+  const situacao = useMemo(() => (foco && situacaoPara ? situacaoPara(foco) : undefined), [foco, situacaoPara])
   const thCor = cor ? { background: cor.forte, color: '#fff', borderBottomColor: cor.forte } : undefined
   const horaCor = cor ? { background: `color-mix(in srgb, ${cor.forte} 13%, var(--surface))`, color: 'var(--ink)', fontWeight: 600 } : undefined
   const sepCor = cor ? { background: `color-mix(in srgb, ${cor.forte} 22%, var(--surface))`, color: 'var(--ink)' } : undefined
@@ -32,9 +55,10 @@ export function GradeTabela({ proj, aulas, turnos, conflitos, selecionada, pinta
     return m
   }, [aulas])
   const tns = c.turnos.filter(t => turnos.includes(t.id))
+  const primeira = tns[0]?.slots[0] ? `0-${tns[0].slots[0].id}` : ''
   return (
     <div className="rolagem">
-      <table className="grade">
+      <table className="grade" ref={tabela} role="grid" aria-label="Quadro de horários">
         <thead>
           <tr><th className="hora" style={thCor}>Horário</th>{c.dias.map(d => <th key={d} style={thCor}>{d}</th>)}</tr>
         </thead>
@@ -51,14 +75,18 @@ export function GradeTabela({ proj, aulas, turnos, conflitos, selecionada, pinta
                       const cel = `${d}-${sl.id}`
                       const as = porCel.get(cel) ?? []
                       const acima = i > 0 ? (porCel.get(`${d}-${tn.slots[i - 1].id}`) ?? []) : []
-                      const cls = [as.length ? '' : 'vazia', pintando ? 'pintavel' : '', conflitos?.has(cel) ? 'conflito' : '', alvo === cel ? 'alvo' : ''].join(' ')
+                      const cls = [as.length ? '' : 'vazia', pintando ? 'pintavel' : '', conflitos?.has(cel) ? 'conflito' : '', alvo === cel ? 'alvo' : '', situacao?.get(cel) === 'livre' ? 'livre' : situacao?.get(cel) === 'indisponivel' ? 'indisp' : ''].join(' ')
                       return (
-                        <td key={cel} className={cls} onClick={onCelula ? () => onCelula(cel, as) : undefined} title={as.map(a => `${a.codigo} ${a.nome}`).join('\n') || undefined}
-                          onDragOver={onMover && arrastando ? e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (alvo !== cel) setAlvo(cel) } : undefined}
+                        <td key={cel} className={cls} onClick={onCelula ? () => { setCelFoco(cel); onCelula(cel, as) } : undefined} title={as.map(a => `${a.codigo} ${a.nome}`).join('\n') || undefined}
+                          data-cel={cel} role="gridcell" tabIndex={onCelula ? ((celFoco ?? primeira) === cel ? 0 : -1) : undefined}
+                          aria-label={`${c.dias[d]}, ${sl.inicio}: ${as.map(a => `${a.codigo} ${a.nome}`).join('; ') || 'livre'}${situacao?.get(cel) === 'indisponivel' ? ', docente indisponível' : ''}`}
+                          onKeyDown={onCelula ? e => teclado(e, cel, as) : undefined}
+                          onDragEnter={onMover ? e => { if (e.dataTransfer.types.includes('application/x-ofertar')) e.preventDefault() } : undefined}
+                          onDragOver={onMover ? e => { if (!e.dataTransfer.types.includes('application/x-ofertar')) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (alvo !== cel) setAlvo(cel) } : undefined}
                           onDragLeave={onMover ? () => setAlvo(x => (x === cel ? null : x)) : undefined}
                           onDrop={onMover ? e => {
-                            e.preventDefault(); setAlvo(null); setArrastando(false)
-                            try { const { aulaId, de } = JSON.parse(e.dataTransfer.getData('application/x-ofertar') || '{}'); if (aulaId && de && de !== cel) onMover(aulaId, de, cel) } catch { /* nada a mover */ }
+                            e.preventDefault(); setAlvo(null); setArrastandoId(null)
+                            try { const { aulaId, de, novo } = JSON.parse(e.dataTransfer.getData('application/x-ofertar') || '{}'); if (novo && aulaId) onInserir?.(aulaId, cel); else if (aulaId && de && de !== cel) onMover(aulaId, de, cel) } catch { /* nada a mover */ }
                           } : undefined}>
                           {as.map(a => {
                             const cont = acima.includes(a) && !intervalo
@@ -68,8 +96,8 @@ export function GradeTabela({ proj, aulas, turnos, conflitos, selecionada, pinta
                             return (
                               <div key={a.id} className={`blk ${a.alocacao.length ? '' : 'indef'} ${cont ? 'cont' : ''} ${selecionada === a.id ? 'sel' : ''} ${selecionada && selecionada !== a.id ? 'esmaecido' : ''}`} style={{ ['--h' as string]: h }}
                                 draggable={!!onMover} title={onMover ? 'Arraste para mudar o dia ou o horário' : undefined}
-                                onDragStart={onMover ? e => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('application/x-ofertar', JSON.stringify({ aulaId: a.id, de: cel })); setArrastando(true) } : undefined}
-                                onDragEnd={onMover ? () => { setArrastando(false); setAlvo(null) } : undefined}>
+                                onDragStart={onMover ? e => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('application/x-ofertar', JSON.stringify({ aulaId: a.id, de: cel })); setArrastandoId(a.id) } : undefined}
+                                onDragEnd={onMover ? () => { setArrastandoId(null); setAlvo(null) } : undefined}>
                                 <span className="cod">{a.codigo}{mostrarTurma ? ' · ' + a.turmas.map(x => turmaCurta(c, x)).join('+') : ''}</span>
                                 <span className="nm">{a.nome}</span>
                                 <span className="dc">{docs || 'A definir'}</span>
@@ -116,6 +144,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
   const [novaTurma, setNovaTurma] = useState<{ ingresso: number; habilitacao: string } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [movido, setMovido] = useState<string | null>(null)
+  const [doPainel, setDoPainel] = useState<string | null>(null)
   useEffect(() => { if (!movido) return; const t = setTimeout(() => setMovido(null), 4000); return () => clearTimeout(t) }, [movido])
   const lerPref = (k: string) => { try { return localStorage.getItem('ofertas-curso:' + k) === '1' } catch { return false } }
   const gravarPref = (k: string, v: boolean) => { try { localStorage.setItem('ofertas-curso:' + k, v ? '1' : '0') } catch { /* ignore */ } }
@@ -144,6 +173,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
   const erros = (tid: string) => problemas.filter(p => p.turmaId === tid && p.nivel === 'erro').length
 
   const sel = sem.aulas.find(a => a.id === aulaSel)
+  const situacaoPara = useCallback((id: string) => { const a = sem.aulas.find(x => x.id === id); return a ? situacaoCelulas(proj, sem, a) : undefined }, [proj, sem])
   const naoOfertadas = useMemo(() => {
     if (!turma) return []
     const m = matrizDaTurma(c, turma)
@@ -160,6 +190,9 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
           return (
             <div key={a.id} className={`comp ${a.alocacao.length ? '' : 'indef'}`} style={{ ['--h' as string]: d0 ? corDocente(d0) : 0 }}
               role="button" tabIndex={0} aria-pressed={aulaSel === a.id}
+              draggable={!a.moduloLivre} title={a.moduloLivre ? undefined : 'Clique para marcar horários ou arraste para o quadro'}
+              onDragStart={a.moduloLivre ? undefined : e => { e.dataTransfer.effectAllowed = 'copyMove'; e.dataTransfer.setData('application/x-ofertar', JSON.stringify({ aulaId: a.id, novo: true })); setDoPainel(a.id) }}
+              onDragEnd={() => setDoPainel(null)}
               onClick={() => setAulaSel(aulaSel === a.id ? null : a.id)}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAulaSel(aulaSel === a.id ? null : a.id) } }}>
               <span className="c">{a.codigo || 'sem código'} · {a.ch}h</span>
@@ -262,13 +295,28 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
             Marcando horários de <b>{sel.codigo} {sel.nome}</b>
             <span className="num">· {sel.horarios.length} de {aulasEsperadas(c, sel)} aulas na semana</span>
             <span className="muted">Clique nas células para marcar ou desmarcar.</span>
+            <span className="legenda-livre"><i className="q livre" /> turma e docente livres <i className="q indisp" /> docente indisponível</span>
             <button className="btn sm" onClick={() => setAulaSel(null)}>Concluir (Esc)</button>
           </div>
         ) : (
-          <div className="dica muted" style={{ background: 'var(--surface-2)' }}>{movido ? <span>Movido: <b>{movido}</b>. Use Desfazer para voltar.</span> : 'Escolha um componente à direita para marcar horários, clique numa célula vazia para incluir um componente nela, ou arraste um bloco para mudar o dia ou o horário.'}</div>
+          <div className="dica muted" style={{ background: 'var(--surface-2)' }}>{movido ? <span>Feito: <b>{movido}</b>. Use Desfazer para voltar.</span> : 'Clique num componente à direita para marcar horários, ou arraste-o para o quadro. Arraste um bloco para mudar o dia ou o horário. Pelo teclado: setas navegam, Enter marca, Alt + setas movem o bloco.'}</div>
         )}
         {aviso && <div className="dica" style={{ background: 'var(--warn-bg)' }}>{aviso}<button className="btn sm" onClick={() => setAviso(null)}>OK</button></div>}
         <GradeTabela
+          situacaoPara={situacaoPara}
+          focoExterno={doPainel}
+          onInserir={(aulaId, cel) => {
+            setDoPainel(null)
+            const a = sem.aulas.find(x => x.id === aulaId)
+            if (!a) return
+            const faltam = aulasEsperadas(c, a) - a.horarios.length
+            if (faltam <= 0) { setAviso(`${a.codigo} ${a.nome} já tem todas as aulas da semana. Para mudar o dia ou o horário, arraste o bloco no quadro.`); return }
+            const r = inserirBloco(c, a.horarios, cel, faltam)
+            if (!r.inseridas) { setAviso('Esse horário já está marcado para o componente.'); return }
+            mudarSem(s => { const x = s.aulas.find(y => y.id === aulaId); if (x) x.horarios = r.horarios })
+            if (r.inseridas < faltam) setAviso(`${r.inseridas} de ${faltam} aulas incluídas: o turno acabou. Arraste de novo para colocar as outras ${faltam - r.inseridas}.`)
+            else { setAviso(null); setMovido(`${a.codigo} ${a.nome}: ${r.inseridas} aulas a partir de ${rotuloCelula(c, cel)}`) }
+          }}
           onMover={(aulaId, de, para) => {
             const a = sem.aulas.find(x => x.id === aulaId)
             if (!a) return

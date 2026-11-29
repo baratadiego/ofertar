@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Docente, Problema, Projeto, Semestre, Versao } from '../lib/types'
 import { diferencas, distribuicaoCH, minimoEnsino, semDocenteInterno, matrizDaTurma, nomeDocente, periodoDaTurma, resumoHorarios, rotuloStatus, rotuloTurma, turmaCurta, uid, type StatusCH } from '../lib/model'
-import { csvCargaHoraria, gerarDocx, gerarQuadroDepartamento, memorandoExternos } from '../lib/exportar'
+import { csvCargaHoraria, gerarDocx, gerarHorarioDocente, gerarQuadroDepartamento, memorandoExternos } from '../lib/exportar'
 import { baixar } from '../lib/storage'
 import { Campo, Modal, Pill } from './ui'
 import { GradeTabela, type Preset } from './Grade'
@@ -55,6 +55,7 @@ function HorarioDocenteModal({ proj, sem, docente: d, onFechar, onEditar, irPara
         <button className="btn ghost" onClick={onEditar}>Editar docente</button>
         <span style={{ display: 'flex', gap: 8 }}>
           <button className="btn" onClick={copiar} title="Copia a lista de componentes e horários, para enviar ao docente">{copiado ? 'Copiado ✓' : 'Copiar resumo'}</button>
+          <button className="btn" disabled={!itens.length} onClick={async () => { const b = await gerarHorarioDocente(proj, sem, d.id); baixar(b, `Horario_${(d.curto || d.nome).replace(/\s+/g, '_')}_${sem.rotulo.replace(/\W+/g, '_')}.docx`) }} title="Baixa o horário do docente em Word">Baixar em Word</button>
           <button className="btn pri" onClick={onFechar}>Fechar</button>
         </span>
       </>}>
@@ -72,6 +73,7 @@ function HorarioDocenteModal({ proj, sem, docente: d, onFechar, onEditar, irPara
         {chip('Aulas na grade', `${slotsSemana} h/a por semana`)}
         {chip('Dias', dias.length ? dias.join(', ') : '—')}
       </div>
+      {(d.indisponivel?.length ?? 0) > 0 && <div className="muted" style={{ fontSize: 13 }}>Indisponível: {c.dias.flatMap((dia, i) => c.turnos.filter(tn => d.indisponivel!.includes(`${i}-${tn.id}`)).map(tn => `${dia.replace(' feira', '')} ${tn.nome.toLowerCase()}`)).join(', ')}</div>}
       {conflitos.size > 0 && <div className="status err" style={{ alignSelf: 'flex-start' }}>Choque de horário em {conflitos.size} {conflitos.size === 1 ? 'horário' : 'horários'} (destacados no quadro)</div>}
 
       <div className="scroll-x">
@@ -219,7 +221,7 @@ export function DocentesView({ proj, sem, mudar, mudarSem, irPara }: { proj: Pro
       </section>
 
       {horarioDe && <HorarioDocenteModal proj={proj} sem={sem} docente={horarioDe} onFechar={() => setHorarioDe(null)} onEditar={() => { setEditando(structuredClone(horarioDe)); setHorarioDe(null) }} irPara={(t, a) => { setHorarioDe(null); irPara(t, a) }} />}
-      {editando && <DocenteModal docente={editando} existe={proj.docentes.some(d => d.id === editando.id)} emUso={proj.semestres.some(s => s.aulas.some(a => a.alocacao.some(x => x.docente === editando.id)))}
+      {editando && <DocenteModal config={proj.config} docente={editando} existe={proj.docentes.some(d => d.id === editando.id)} emUso={proj.semestres.some(s => s.aulas.some(a => a.alocacao.some(x => x.docente === editando.id)))}
         onFechar={() => setEditando(null)}
         onSalvar={d => { mudar(p => { const i = p.docentes.findIndex(x => x.id === d.id); if (i >= 0) p.docentes[i] = d; else p.docentes.push(d) }); setEditando(null) }}
         onExcluir={id => { mudar(p => { p.docentes = p.docentes.filter(x => x.id !== id) }); setEditando(null) }} />}
@@ -227,7 +229,7 @@ export function DocentesView({ proj, sem, mudar, mudarSem, irPara }: { proj: Pro
   )
 }
 
-function DocenteModal({ docente, existe, emUso, onSalvar, onExcluir, onFechar }: { docente: Docente; existe: boolean; emUso: boolean; onSalvar: (d: Docente) => void; onExcluir: (id: string) => void; onFechar: () => void }) {
+function DocenteModal({ config: c, docente, existe, emUso, onSalvar, onExcluir, onFechar }: { config: Projeto['config']; docente: Docente; existe: boolean; emUso: boolean; onSalvar: (d: Docente) => void; onExcluir: (id: string) => void; onFechar: () => void }) {
   const [d, setD] = useState(docente)
   const [conf, setConf] = useState(false)
   return (
@@ -245,6 +247,21 @@ function DocenteModal({ docente, existe, emUso, onSalvar, onExcluir, onFechar }:
         <Campo rotulo="Situação"><select className="inp" value={d.situacao} onChange={e => setD({ ...d, situacao: e.target.value as Docente['situacao'] })}><option value="ativo">Ativo</option><option value="afastado">Afastado</option><option value="dispensado">Dispensado do ensino</option></select></Campo>
       </div>
       <Campo rotulo="Observação"><input className="inp" id="dc-obs" value={d.obs} onChange={e => setD({ ...d, obs: e.target.value })} placeholder="Ex.: afastamento até 2027.1" /></Campo>
+      <div>
+        <div className="rot-campo" style={{ fontWeight: 600, fontSize: 13, marginBottom: 4 }}>Disponibilidade</div>
+        <p className="muted" style={{ margin: '0 0 6px', fontSize: 12.5 }}>Marque os dias e turnos em que o docente <b>não</b> pode dar aula. A grade avisa quando um horário cair nesses períodos.</p>
+        <table className="disp">
+          <thead><tr><th></th>{c.dias.map(x => <th key={x}>{x.replace(' feira', '')}</th>)}</tr></thead>
+          <tbody>{c.turnos.map(tn => (
+            <tr key={tn.id}><th>{tn.nome}</th>{c.dias.map((_, i) => {
+              const k = `${i}-${tn.id}`
+              const off = (d.indisponivel ?? []).includes(k)
+              return <td key={k}><button type="button" className={off ? 'off' : ''} aria-pressed={off} aria-label={`${c.dias[i]}, ${tn.nome}: ${off ? 'indisponível' : 'disponível'}`}
+                onClick={() => setD({ ...d, indisponivel: off ? (d.indisponivel ?? []).filter(x => x !== k) : [...(d.indisponivel ?? []), k] })}>{off ? 'Não' : '✓'}</button></td>
+            })}</tr>
+          ))}</tbody>
+        </table>
+      </div>
     </Modal>
   )
 }

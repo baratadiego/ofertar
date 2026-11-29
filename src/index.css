@@ -1,16 +1,16 @@
 /* Layout: barra superior fina + abas; área de trabalho em três colunas (turmas · grade · componentes) que empilham no celular.
-   Visual de "quadro de horários" de secretaria: papel levemente esverdeado, tinta escura, verde-floresta como acento. */
+   Visual de "quadro de horários" de secretaria: papel levemente azulado, tinta escura, o azul do logo como acento. */
 :root {
-  --bg: #e9ecea;
+  --bg: #e9edf2;
   --surface: #ffffff;
-  --surface-2: #f2f4f2;
-  --ink: #16201a;
-  --muted: #5b6960;
-  --line: #d6ddd5;
-  --line-strong: #b9c4ba;
-  --accent: #1c5b48;
+  --surface-2: #f2f5f9;
+  --ink: #141c28;
+  --muted: #586476;
+  --line: #d5dce6;
+  --line-strong: #b5c0cf;
+  --accent: #0b3d84;
   --accent-ink: #ffffff;
-  --accent-weak: #e1eee8;
+  --accent-weak: #e2ebf8;
   --err: #b42318;
   --err-bg: #fbe7e4;
   --warn: #9a5b06;
@@ -21,8 +21,8 @@
   --cell-l: 92%;
   --cell-b: 42%;
   --cell-s: 42%;
-  --hatch: rgba(91, 105, 96, .16);
-  --shadow: 0 1px 2px rgba(22, 32, 26, .06), 0 6px 24px rgba(22, 32, 26, .08);
+  --hatch: rgba(88, 100, 118, .16);
+  --shadow: 0 1px 2px rgba(20, 28, 40, .06), 0 6px 24px rgba(20, 28, 40, .08);
   --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --f-cond: "IBM Plex Sans Condensed", "Arial Narrow", "Segoe UI", sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
@@ -32,16 +32,16 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #101512; --surface: #161d18; --surface-2: #1c251f; --ink: #e2e9e3; --muted: #93a398; --line: #28332b; --line-strong: #3a473e;
-    --accent: #6cc3a5; --accent-ink: #0d1a14; --accent-weak: #1b3a2f; --err: #f4897c; --err-bg: #3c1c18; --warn: #e6ae52; --warn-bg: #382b12;
-    --info: #8db8e8; --info-bg: #182a3e; --ok: #79c98a; --cell-l: 21%; --cell-b: 58%; --cell-s: 30%; --hatch: rgba(147, 163, 152, .14);
+    --bg: #0f141b; --surface: #151c26; --surface-2: #1b2430; --ink: #e2e8f0; --muted: #93a0b3; --line: #263142; --line-strong: #384559;
+    --accent: #7fb6f2; --accent-ink: #0a1626; --accent-weak: #172a44; --err: #f4897c; --err-bg: #3c1c18; --warn: #e6ae52; --warn-bg: #382b12;
+    --info: #8db8e8; --info-bg: #182a3e; --ok: #79c98a; --cell-l: 21%; --cell-b: 58%; --cell-s: 30%; --hatch: rgba(147, 160, 179, .14);
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 28px rgba(0, 0, 0, .35); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #101512; --surface: #161d18; --surface-2: #1c251f; --ink: #e2e9e3; --muted: #93a398; --line: #28332b; --line-strong: #3a473e;
-  --accent: #6cc3a5; --accent-ink: #0d1a14; --accent-weak: #1b3a2f; --err: #f4897c; --err-bg: #3c1c18; --warn: #e6ae52; --warn-bg: #382b12;
-  --info: #8db8e8; --info-bg: #182a3e; --ok: #79c98a; --cell-l: 21%; --cell-b: 58%; --cell-s: 30%; --hatch: rgba(147, 163, 152, .14);
+  --bg: #0f141b; --surface: #151c26; --surface-2: #1b2430; --ink: #e2e8f0; --muted: #93a0b3; --line: #263142; --line-strong: #384559;
+  --accent: #7fb6f2; --accent-ink: #0a1626; --accent-weak: #172a44; --err: #f4897c; --err-bg: #3c1c18; --warn: #e6ae52; --warn-bg: #382b12;
+  --info: #8db8e8; --info-bg: #182a3e; --ok: #79c98a; --cell-l: 21%; --cell-b: 58%; --cell-s: 30%; --hatch: rgba(147, 160, 179, .14);
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 28px rgba(0, 0, 0, .35); color-scheme: dark;
 }
 
@@ -135,6 +135,13 @@ table.grade { border-collapse: collapse; width: 100%; min-width: 760px; table-la
 .blk + .blk { margin-top: 2px; }
 .blk[draggable="true"] { cursor: grab; }
 .blk[draggable="true"]:active { cursor: grabbing; }
+.grade td.livre { background: color-mix(in srgb, #2fa86a 13%, var(--surface)); }
+.grade td.livre.vazia:hover { background: color-mix(in srgb, #2fa86a 24%, var(--surface)); }
+.grade td.indisp { background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, color-mix(in srgb, var(--muted) 18%, var(--surface)) 6px 9px); }
+.legenda-livre { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.legenda-livre .q { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); margin-left: 6px; }
+.legenda-livre .q.livre { background: color-mix(in srgb, #2fa86a 20%, var(--surface)); }
+.legenda-livre .q.indisp { background: repeating-linear-gradient(135deg, var(--surface-2) 0 3px, color-mix(in srgb, var(--muted) 30%, var(--surface)) 3px 5px); }
 .grade td.alvo { outline: 2px dashed var(--accent); outline-offset: -2px; background: var(--accent-weak); }
 .blk .cod { font: 500 10.5px var(--f-mono); color: var(--muted); }
 .blk .nm { font: 600 12.5px/1.15 var(--f-cond); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -413,3 +420,23 @@ pre.memo { white-space: pre-wrap; font: 13px/1.5 var(--f-body); background: var(
 }
 @media (max-width: 760px) { .mesa.rec-t, .mesa.rec-c, .mesa.rec-t.rec-c { grid-template-columns: minmax(0, 1fr); } .lista-turmas.mini { flex-direction: row; } .turma-mini { width: auto; padding: 6px 8px; } }
 @media (prefers-reduced-motion: reduce) { .mesa { transition: none; } }
+
+/* disponibilidade do docente */
+.disp { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.disp th { font-weight: 600; color: var(--muted); padding: 3px 4px; text-align: center; }
+.disp tbody th { text-align: left; }
+.disp td { padding: 2px; }
+.disp button { width: 100%; padding: 5px 0; border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, #2fa86a 12%, var(--surface)); color: #1f7a4c; cursor: pointer; font: inherit; }
+.disp button.off { background: repeating-linear-gradient(135deg, var(--surface-2) 0 5px, color-mix(in srgb, var(--muted) 22%, var(--surface)) 5px 8px); color: var(--ink); font-weight: 600; }
+
+/* lembrete de salvar o arquivo */
+.lembrete { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 59; max-width: 420px; background: var(--surface); border: 1px solid var(--warn); border-left-width: 4px; border-radius: var(--r); box-shadow: var(--shadow); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.lembrete .acoes { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* assistente de primeiro uso */
+.passos-assist { list-style: none; display: flex; gap: 4px; padding: 0; margin: 0 0 4px; flex-wrap: wrap; counter-reset: p; }
+.passos-assist li { counter-increment: p; font-size: 12px; color: var(--muted); padding: 4px 10px 4px 6px; border-radius: 999px; background: var(--surface-2); }
+.passos-assist li::before { content: counter(p); display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--line); color: var(--ink); margin-right: 6px; font-weight: 600; font-size: 11px; }
+.passos-assist li.atual { background: var(--accent-weak); color: var(--ink); font-weight: 600; }
+.passos-assist li.atual::before { background: var(--accent); color: var(--accent-ink); }
+.passos-assist li.feito::before { content: "✓"; background: var(--ok); color: #fff; }

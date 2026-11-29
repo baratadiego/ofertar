@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 1.2.0 — novembro de 2026
+
+- **Assistente de curso novo**: monta o curso em seis passos (curso e habilitações, horários e regras, matrizes, semestre e turmas, docentes, conferir).
+- **Disponibilidade do docente** por dia e turno, no cadastro. A grade mostra os períodos indisponíveis e as Pendências avisam quando um horário cai neles.
+- **Horários livres em verde**: ao marcar os horários de um componente (ou arrastar), o quadro destaca onde a turma e os docentes estão livres.
+- **Arrastar do painel para o quadro**: as aulas que faltam entram seguidas a partir da célula onde o componente é solto.
+- **Tablet**: arrastar blocos com toque (toque e segure, depois arraste).
+- **Teclado**: setas navegam pelo quadro, Enter marca ou desmarca, Alt + setas movem o bloco.
+- **Horário do docente em Word**, a partir da janela de horário.
+- **Lembrete de salvar** o arquivo do projeto depois de 20 minutos ou 30 alterações.
+- Cores do app alinhadas ao azul do logo, inclusive nos documentos.
+- **Testes automatizados** das regras (`pnpm test`), rodados no GitHub a cada envio.
+- Manual e telas atualizados.
+
 ## 1.1.0 — novembro de 2026
 
 - Docentes: o botão **Horário** abre uma janela com os dados do docente (vínculo, situação, CH na graduação e na pós, total, prevista, aulas por semana e dias), a lista de componentes com turmas, CH e horário, e o quadro da semana com choques destacados.
