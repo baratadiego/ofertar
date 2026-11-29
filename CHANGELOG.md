@@ -2,7 +2,7 @@
 
 ## 1.2.0 — novembro de 2026
 
-- **Assistente de curso novo**: monta o curso em seis passos (curso e habilitações, horários e regras, matrizes, semestre e turmas, docentes, conferir).
+- **Assistente de curso novo**: monta o curso em seis passos (curso e habilitações, horários e regras, matrizes, semestre e turmas, docentes, conferir). As habilitações são marcadas uma a uma (Licenciatura, Bacharelado ou outras com nome próprio).
 - **Disponibilidade do docente** por dia e turno, no cadastro. A grade mostra os períodos indisponíveis e as Pendências avisam quando um horário cai neles.
 - **Horários livres em verde**: ao marcar os horários de um componente (ou arrastar), o quadro destaca onde a turma e os docentes estão livres.
 - **Arrastar do painel para o quadro**: as aulas que faltam entram seguidas a partir da célula onde o componente é solto.

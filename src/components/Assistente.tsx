@@ -16,8 +16,7 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
   const sem0 = base.semestres[0]
   const [passo, setPasso] = useState(0)
   const [curso, setCurso] = useState({ instituicao: '', unidade: '', curso: '', sigla: '' })
-  const [tipoHab, setTipoHab] = useState<'unica' | 'lic-bach' | 'outras'>('lic-bach')
-  const [habs, setHabs] = useState<Hab[]>([{ id: 'LIC', nome: 'Licenciatura', abrev: 'Lic.', coordenador: '' }, { id: 'BACH', nome: 'Bacharelado', abrev: 'Bach.', coordenador: '' }])
+  const [habs, setHabs] = useState<Hab[]>([])
   const [sabado, setSabado] = useState(false)
   const [turnosUsados, setTurnosUsados] = useState<string[]>(['M', 'T'])
   const [chAula, setChAula] = useState(base.config.chPorAulaSemanal || 15)
@@ -29,11 +28,15 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
   const [docentesTxt, setDocentesTxt] = useState('')
   const [erroCsv, setErroCsv] = useState('')
 
-  const escolherTipo = (t: typeof tipoHab) => {
-    setTipoHab(t)
-    if (t === 'unica') setHabs([{ id: 'UNICA', nome: 'Habilitação única', abrev: '', coordenador: '' }])
-    if (t === 'lic-bach') setHabs([{ id: 'LIC', nome: 'Licenciatura', abrev: 'Lic.', coordenador: '' }, { id: 'BACH', nome: 'Bacharelado', abrev: 'Bach.', coordenador: '' }])
-    if (t === 'outras') setHabs(h => h.length ? h : [{ id: 'H1', nome: '', abrev: '', coordenador: '' }])
+  const PADRAO: Hab[] = [{ id: 'LIC', nome: 'Licenciatura', abrev: 'Lic.', coordenador: '' }, { id: 'BACH', nome: 'Bacharelado', abrev: 'Bach.', coordenador: '' }]
+  const fixa = (id: string) => id === 'LIC' || id === 'BACH'
+  const alternarPadrao = (id: string) => setHabs(h => h.some(x => x.id === id)
+    ? h.filter(x => x.id !== id)
+    : [...h, PADRAO.find(x => x.id === id)!].sort((a, b) => Number(!fixa(a.id)) - Number(!fixa(b.id)) || PADRAO.findIndex(x => x.id === a.id) - PADRAO.findIndex(x => x.id === b.id)))
+  const novaOutra = () => setHabs(h => { let n = 1; while (h.some(x => x.id === `H${n}`)) n++; return [...h, { id: `H${n}`, nome: '', abrev: '', coordenador: '' }] })
+  const idDoNome = (nome: string, atual: string) => {
+    const base = nome.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 5).toUpperCase()
+    return base && !fixa(base) && !habs.some(x => x.id === base && x.id !== atual) ? base : atual
   }
   const setHab = (i: number, mud: Partial<Hab>) => setHabs(h => h.map((x, j) => (j === i ? { ...x, ...mud } : x)))
 
@@ -102,19 +105,22 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
         </div>
         <div>
           <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Habilitações do curso</div>
-          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 8 }}>
-            {([['lic-bach', 'Licenciatura e Bacharelado'], ['unica', 'Uma habilitação só'], ['outras', 'Outras']] as const).map(([v, r]) => (
-              <label key={v} className="check"><input type="radio" name="tipoHab" checked={tipoHab === v} onChange={() => escolherTipo(v)} />{r}</label>
+          <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+            {PADRAO.map(x => (
+              <label key={x.id} className="check"><input type="checkbox" checked={habs.some(h => h.id === x.id)} onChange={() => alternarPadrao(x.id)} />{x.nome}</label>
             ))}
+            <button className="btn sm" type="button" onClick={novaOutra}>+ Outra habilitação</button>
           </div>
+          {habs.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>Marque as habilitações que o curso oferece. Se o curso não tem habilitações, use “+ Outra habilitação” e dê o nome do curso.</p>}
           {habs.map((h, i) => (
             <div key={i} className="linha" style={{ alignItems: 'end' }}>
-              <Campo rotulo="Nome"><input className="inp" value={h.nome} disabled={tipoHab !== 'outras'} onChange={e => setHab(i, { nome: e.target.value, id: tipoHab === 'outras' ? (e.target.value.normalize('NFD').replace(/[^A-Za-z]/g, '').slice(0, 5).toUpperCase() || `H${i + 1}`) : h.id, abrev: e.target.value.slice(0, 4) + (e.target.value.length > 4 ? '.' : '') })} /></Campo>
+              {fixa(h.id)
+                ? <Campo rotulo="Habilitação"><input className="inp" value={h.nome} disabled /></Campo>
+                : <Campo rotulo="Nome da habilitação"><input className="inp" autoFocus={!h.nome} value={h.nome} placeholder="Ex.: Tecnólogo, Habilitação única" onChange={e => setHab(i, { nome: e.target.value, id: idDoNome(e.target.value, h.id), abrev: e.target.value.slice(0, 4) + (e.target.value.length > 4 ? '.' : '') })} /></Campo>}
               <Campo rotulo="Coordenador(a) (opcional)"><input className="inp" value={h.coordenador ?? ''} onChange={e => setHab(i, { coordenador: e.target.value })} /></Campo>
-              {tipoHab === 'outras' && habs.length > 1 && <button className="btn ghost sm" aria-label="Remover habilitação" onClick={() => setHabs(habs.filter((_, j) => j !== i))}>✕</button>}
+              <button className="btn ghost sm" type="button" aria-label={`Remover ${h.nome || 'habilitação'}`} onClick={() => setHabs(habs.filter((_, j) => j !== i))}>✕</button>
             </div>
           ))}
-          {tipoHab === 'outras' && <button className="btn sm" onClick={() => setHabs([...habs, { id: `H${habs.length + 1}`, nome: '', abrev: '', coordenador: '' }])}>+ Habilitação</button>}
         </div>
       </>}
 
