@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ComponenteMatriz, Matriz, Projeto, Semestre } from '../lib/types'
 import { corTurma, criarSemestre, habil, PALETA_TURMAS, periodoDaTurma, rotuloParaAnoPeriodo, rotuloTurma, uid } from '../lib/model'
 import { baixar } from '../lib/storage'
+import { ehPdf, lerMatrizSigaaPdf, type MatrizSigaa } from '../lib/sigaa'
 import { Campo, Modal } from './ui'
 
 type Mudar = (fn: (p: Projeto) => void) => void
@@ -37,6 +38,29 @@ export function lerCSVMatriz(txt: string): ComponenteMatriz[] {
     const nat = (c[iNat] || '').toLowerCase()
     return { nivel, codigo: (c[iC] || '').toUpperCase(), nome: c[iNm] || '', ch: parseInt(c[iCh]) || 0, natureza: nat.startsWith('opt') || nivel === 0 ? 'optativa' : 'obrigatoria' } as ComponenteMatriz
   }).filter(x => x.codigo && x.nome)
+}
+
+/** Lê a matriz de um .csv (modelo do app) ou do PDF da estrutura curricular do Sigaa */
+export async function lerArquivoMatriz(f: File): Promise<{ componentes: ComponenteMatriz[]; sigaa?: MatrizSigaa; ignoradas: number }> {
+  if (ehPdf(f)) {
+    const sigaa = await lerMatrizSigaaPdf(f)
+    return { componentes: sigaa.componentes, sigaa, ignoradas: 0 }
+  }
+  const txt = await lerTexto(f)
+  const componentes = lerCSVMatriz(txt)
+  return { componentes, ignoradas: Math.max(0, txt.split(/\r?\n/).filter(l => l.trim()).length - 1 - componentes.length) }
+}
+
+/** Aviso de conferência: a soma da CH lida bate com o total declarado no PDF? */
+export function resumoImportacao(r: { componentes: ComponenteMatriz[]; sigaa?: MatrizSigaa; ignoradas: number }) {
+  const n = r.componentes.length, obr = r.componentes.filter(x => x.natureza === 'obrigatoria').length
+  let msg = `${n} componentes importados (${obr} obrigatórios, ${n - obr} optativos)`
+  if (r.sigaa?.chTotal) {
+    const soma = r.componentes.reduce((a, c) => a + c.ch, 0)
+    msg += soma === r.sigaa.chTotal ? ` · CH confere com o Sigaa (${soma}h)` : ` · atenção: soma ${soma}h, o Sigaa declara ${r.sigaa.chTotal}h; confira a lista`
+  }
+  if (r.ignoradas) msg += ` · ${r.ignoradas} linha(s) ignorada(s) por falta de código ou nome`
+  return msg
 }
 
 export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir, salvarComo, sair }: {
@@ -213,15 +237,23 @@ function MatrizModal({ proj, matriz, onSalvar, onExcluir, onFechar, avisar }: { 
   const existe = proj.config.matrizes.some(x => x.id === m.id)
   const importar = () => {
     const inp = document.createElement('input')
-    inp.type = 'file'; inp.accept = '.csv,.txt'
+    inp.type = 'file'; inp.accept = '.csv,.txt,.pdf,application/pdf'
     inp.onchange = async () => {
       const f = inp.files?.[0]; if (!f) return
-      const txt = await lerTexto(f)
-      const comps = lerCSVMatriz(txt)
-      if (!comps.length) return avisar('Nenhum componente reconhecido. Confira se o arquivo segue o modelo (baixe o modelo para comparar).')
-      const linhas = txt.split(/\r?\n/).filter(l => l.trim()).length - 1
-      setM({ ...m, componentes: comps })
-      avisar(`${comps.length} componentes importados${linhas > comps.length ? ` · ${linhas - comps.length} linha(s) ignorada(s) por falta de código ou nome` : ''}`)
+      let r: Awaited<ReturnType<typeof lerArquivoMatriz>>
+      try { r = await lerArquivoMatriz(f) } catch (e) { return avisar('Não consegui ler o arquivo: ' + (e as Error).message) }
+      if (!r.componentes.length) return avisar(ehPdf(f)
+        ? 'Nenhum componente reconhecido no PDF. Use o PDF da estrutura curricular do Sigaa (Portal do Coordenador → Estrutura curricular → imprimir → salvar como PDF).'
+        : 'Nenhum componente reconhecido. Confira se o arquivo segue o modelo (baixe o modelo para comparar).')
+      const sg = r.sigaa
+      const hab = sg?.habilitacao && proj.config.habilitacoes.find(h => h.nome.toLowerCase() === sg.habilitacao!.toLowerCase())
+      setM({
+        ...m, componentes: r.componentes,
+        nome: m.nome.trim() || (sg?.codigo ? `${sg.habilitacao ?? 'Matriz'} – ${sg.codigo}${sg.vigor ? ` (vigor ${sg.vigor.ano}.${sg.vigor.periodo})` : ''}` : m.nome),
+        habilitacao: !existe && hab ? hab.id : m.habilitacao,
+        ingressoDe: !existe && sg?.vigor ? sg.vigor.ano : m.ingressoDe,
+      })
+      avisar(resumoImportacao(r))
     }
     inp.click()
   }
@@ -238,11 +270,12 @@ function MatrizModal({ proj, matriz, onSalvar, onExcluir, onFechar, avisar }: { 
       <div className="linha">
         <Campo rotulo="Vale para turmas com ingresso de" style={{ flex: '0 0 200px' }}><input className="inp num" type="number" value={m.ingressoDe} onChange={e => setM({ ...m, ingressoDe: +e.target.value })} /></Campo>
         <Campo rotulo="até (9999 = em diante)" style={{ flex: '0 0 200px' }}><input className="inp num" type="number" value={m.ingressoAte} onChange={e => setM({ ...m, ingressoAte: +e.target.value })} /></Campo>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button className="btn" onClick={importar}>Importar .csv</button><button className="btn ghost" onClick={baixarModelo}>Baixar modelo</button>{m.componentes.length > 0 && <button className="btn ghost" onClick={exportar}>Exportar .csv</button>}</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button className="btn" onClick={importar} title="Planilha no modelo do app ou o PDF da estrutura curricular do Sigaa">Importar .csv ou PDF do Sigaa</button><button className="btn ghost" onClick={baixarModelo}>Baixar modelo</button>{m.componentes.length > 0 && <button className="btn ghost" onClick={exportar}>Exportar .csv</button>}</div>
       </div>
       <details style={{ fontSize: 13 }}>
-        <summary className="muted" style={{ cursor: 'pointer' }}>Como montar o arquivo .csv</summary>
+        <summary className="muted" style={{ cursor: 'pointer' }}>De onde tirar a matriz (PDF do Sigaa ou .csv)</summary>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+          <span className="muted"><b>PDF do Sigaa:</b> no Portal do Coordenador, abra a estrutura curricular, mande imprimir e escolha “Salvar como PDF”. O app lê códigos, nomes, CH, níveis e optativos, preenche o nome, a habilitação e o ano de vigor e confere a soma da CH com o total do documento. O PDF é lido no próprio navegador.</span>
           <span className="muted">Uma linha por componente, com estas 5 colunas, nesta ordem, separadas por ponto e vírgula. Pode montar no Excel e salvar como “CSV (separado por vírgulas)”.</span>
           <div className="scroll-x"><table className="tab" style={{ fontSize: 13 }}>
             <thead><tr><th>Coluna</th><th>O que vai nela</th><th>Exemplo</th></tr></thead>

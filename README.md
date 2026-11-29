@@ -29,7 +29,7 @@ No Ofertar existe **uma base só**: você monta a grade e o resto é calculado a
 | **Grade** | Quadro semanal por turma (manhã, tarde e noite), marcação por clique ou arrastando o componente para o quadro, horários livres destacados em verde, blocos arrastáveis para mudar o dia (também no tablet e pelo teclado), turmas conjuntas (ex.: Lic. + Bach.), vários docentes por componente com divisão de CH, módulo livre, optativas, cores por ano de ingresso, painéis recolhíveis |
 | **Conferência automática** | Choque de horário de docente e de turma; docente afastado alocado; CH do docente maior que a do componente; aulas por semana × CH; componente sem docente; CH alocada × prevista (PAID) e mínimo de ensino; obrigatórias do período fora da oferta; códigos fora da matriz da turma; horário fora da disponibilidade do docente |
 | **Docentes** | Carga horária somada da grade, CH na pós-graduação, função, redução PAID, disponibilidade por dia e turno, janela de horário de cada docente (inclusive de outros colegiados) com exportação em Word e PDF |
-| **Matriz** | Várias matrizes por habilitação, escolhidas pelo ano de ingresso da turma; importação por CSV com modelo |
+| **Matriz** | Várias matrizes por habilitação, escolhidas pelo ano de ingresso da turma; importação do **PDF da estrutura curricular do Sigaa** ou de CSV com modelo |
 | **Versões** | Guarda a versão enviada e mostra exatamente o que mudou (horários, docentes, CH, turmas) |
 | **Documentos** | Word ou PDF para discentes; Word ou PDF para docentes (com distribuição da CH, docentes a definir e externos); **quadro de ofertas para o Departamento** com horário no padrão Sigaa (ex.: `T1234`); planilha de CH (CSV); rascunho de memorando por colegiado |
 | **Semestres** | Novo semestre reaproveitando o mesmo período do ano anterior, com as turmas avançadas automaticamente |
@@ -76,13 +76,14 @@ pnpm build    # gera dist/ (index.html autocontido + manifesto, ícones e servic
 pnpm test     # testes das regras (conferência, carga horária, mover blocos, novo semestre…)
 ```
 
-React + TypeScript + Vite. Os documentos Word são gerados no navegador com [`docx`](https://github.com/dolanmiu/docx) e os PDF com [`jsPDF`](https://github.com/parallax/jsPDF) e [`jspdf-autotable`](https://github.com/simonbengtsson/jsPDF-AutoTable). O build é um único HTML (`vite-plugin-singlefile`), por isso o app funciona publicado num endereço e também aberto direto do computador.
+React + TypeScript + Vite. Os documentos Word são gerados no navegador com [`docx`](https://github.com/dolanmiu/docx) e os PDF com [`jsPDF`](https://github.com/parallax/jsPDF) e [`jspdf-autotable`](https://github.com/simonbengtsson/jsPDF-AutoTable). A matriz do Sigaa é lida de PDF com [`pdf.js`](https://github.com/mozilla/pdf.js). O build é um único HTML (`vite-plugin-singlefile`), por isso o app funciona publicado num endereço e também aberto direto do computador.
 
 ```
 src/lib/types.ts      modelo de dados (projeto, semestre, turma, componente, docente, matriz)
 src/lib/model.ts      regras: período da turma, matriz, conferências, diferenças entre versões, novo semestre
 src/lib/exportar.ts   documentos Word, quadro do Departamento, CSV e memorando
 src/lib/exportarPdf.ts  os mesmos documentos em PDF
+src/lib/sigaa.ts      leitura da matriz a partir do PDF do Sigaa (pdf.js)
 src/lib/storage.ts    navegador (localStorage) e arquivo .json
 src/components/       telas
 public/               manifesto, ícones e service worker (app instalável e offline)

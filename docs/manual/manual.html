@@ -125,7 +125,7 @@
 <ol class="passos">
   <li><b>Curso</b>: instituição, unidade, nome e sigla. Marque as habilitações oferecidas (Licenciatura, Bacharelado ou outra, com o nome que quiser) e, se quiser, os coordenadores.</li>
   <li><b>Horários e regras</b>: turnos, sábado, número de períodos, horas por aula semanal e CH mínima de ensino.</li>
-  <li><b>Matrizes</b>: a planilha .csv de cada habilitação (há um modelo para baixar). Pode pular e importar depois.</li>
+  <li><b>Matrizes</b>: o PDF da estrutura curricular baixado do Sigaa ou a planilha .csv de cada habilitação (há um modelo para baixar). Pode pular e importar depois.</li>
   <li><b>Semestre e turmas</b>: o semestre que será montado e as turmas por ano de ingresso, com o período já calculado.</li>
   <li><b>Docentes</b>: cole a lista, um nome por linha; termine com <code>(externo)</code> os de outro colegiado.</li>
   <li><b>Conferir</b>: um resumo antes de criar o curso.</li>
@@ -161,10 +161,11 @@
 <figure><img src="../telas/14-matriz-importar.png" alt=""><figcaption>Cadastro de matriz, com importação por planilha e a explicação do formato.</figcaption></figure>
 <ol class="passos">
   <li>Em <b>Matrizes curriculares</b>, clique em <b>+ Matriz</b>.</li>
-  <li>Dê um nome, escolha a habilitação e o intervalo de anos de ingresso.</li>
-  <li>Clique em <b>Baixar modelo</b>, preencha no Excel (uma linha por componente: <code>nivel; codigo; nome; ch; natureza</code>) e salve como CSV.</li>
-  <li>Clique em <b>Importar .csv</b> e confira a lista. Use 0 no nível para optativas.</li>
+  <li>Clique em <b>Importar .csv ou PDF do Sigaa</b> e escolha o arquivo (veja abaixo como obter cada um).</li>
+  <li>Confira a lista, o nome, a habilitação e o intervalo de anos de ingresso, e clique em <b>Salvar</b>.</li>
 </ol>
+<p><b>Pelo Sigaa (mais rápido).</b> No Portal do Coordenador, abra a estrutura curricular do curso, mande imprimir (Ctrl + P) e escolha <b>Salvar como PDF</b>. Ao importar esse PDF, o Ofertar lê o código, o nome, a CH, o nível e a natureza de cada componente; os optativos ficam com nível 0. Também preenche o nome da matriz (ex.: <i>Licenciatura – CBL2023 (vigor 2025.1)</i>), a habilitação e o ano de ingresso a partir do período de entrada em vigor. O aviso mostra se a soma da CH confere com os totais do documento. O PDF é lido no próprio navegador e não é enviado a nenhum lugar.</p>
+<p><b>Por planilha.</b> Clique em <b>Baixar modelo</b>, preencha no Excel (uma linha por componente: <code>nivel; codigo; nome; ch; natureza</code>, com 0 no nível para optativas) e salve como CSV.</p>
 
 <h2><span class="n">5</span>Cadastrar docentes e conferir a carga horária</h2>
 <figure class="recorte"><img src="../telas/08-docentes.png" alt=""><figcaption>Aba Docentes: carga horária calculada da grade, comparada com a prevista.</figcaption></figure>

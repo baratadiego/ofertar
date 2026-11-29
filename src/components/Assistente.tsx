@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { ComponenteMatriz, Docente, Habilitacao, Matriz, Projeto, Turma } from '../lib/types'
 import { uid } from '../lib/model'
-import { baixarModelo, lerCSVMatriz, lerTexto } from './Config'
+import { baixarModelo, lerArquivoMatriz, resumoImportacao } from './Config'
 import { Campo, Modal } from './ui'
 
-type Hab = Habilitacao & { matriz?: { nome: string; ingressoDe: number; componentes: ComponenteMatriz[]; arquivo: string } }
+type Hab = Habilitacao & { matriz?: { nome: string; ingressoDe: number; componentes: ComponenteMatriz[]; arquivo: string; resumo?: string } }
 
 const PASSOS = ['Curso', 'Horários e regras', 'Matrizes', 'Semestre e turmas', 'Docentes', 'Conferir'] as const
 
@@ -48,9 +48,14 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
   const importar = async (i: number, f: File | undefined) => {
     if (!f) return
     setErroCsv('')
-    const comps = lerCSVMatriz(await lerTexto(f))
-    if (!comps.length) { setErroCsv(`Não encontrei componentes em ${f.name}. Confira o modelo.`); return }
-    setHab(i, { matriz: { nome: habs[i].matriz?.nome || `Matriz ${habs[i].nome}`.trim(), ingressoDe: habs[i].matriz?.ingressoDe ?? ano - 4, componentes: comps, arquivo: f.name } })
+    let r: Awaited<ReturnType<typeof lerArquivoMatriz>>
+    try { r = await lerArquivoMatriz(f) } catch (e) { setErroCsv(`Não consegui ler ${f.name}: ${(e as Error).message}`); return }
+    if (!r.componentes.length) { setErroCsv(`Não encontrei componentes em ${f.name}. Use o modelo .csv ou o PDF da estrutura curricular do Sigaa.`); return }
+    const sg = r.sigaa
+    setHab(i, { matriz: {
+      nome: habs[i].matriz?.nome || (sg?.codigo ? `${habs[i].nome} – ${sg.codigo}` : `Matriz ${habs[i].nome}`.trim()),
+      ingressoDe: sg?.vigor?.ano ?? habs[i].matriz?.ingressoDe ?? ano - 4, componentes: r.componentes, arquivo: f.name, resumo: resumoImportacao(r),
+    } })
   }
 
   const docentes: Docente[] = docentesTxt.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
@@ -145,16 +150,16 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
       </>}
 
       {passo === 2 && <>
-        <p style={{ margin: 0 }}>Importe a matriz curricular de cada habilitação a partir de uma planilha (.csv) com: período, código, nome, carga horária e natureza. Se o curso tiver matriz antiga e nova, importe a mais recente aqui e a outra depois, em Configurações.</p>
+        <p style={{ margin: 0 }}>Importe a matriz curricular de cada habilitação: o PDF da estrutura curricular baixado do Sigaa (Portal do Coordenador → Estrutura curricular → imprimir → salvar como PDF) ou uma planilha (.csv) com período, código, nome, carga horária e natureza. Se o curso tiver matriz antiga e nova, importe a mais recente aqui e a outra depois, em Configurações.</p>
         <div><button className="btn sm ghost" onClick={baixarModelo}>Baixar modelo .csv</button></div>
         {habs.map((h, i) => (
           <div key={h.id + i} className="cartao" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <b>{h.nome || 'Habilitação'}</b>
             <div className="linha" style={{ alignItems: 'end' }}>
-              <Campo rotulo="Arquivo .csv"><input className="inp" type="file" accept=".csv,.txt,text/csv" onChange={e => importar(i, e.target.files?.[0])} /></Campo>
+              <Campo rotulo="PDF do Sigaa ou arquivo .csv"><input className="inp" type="file" accept=".pdf,application/pdf,.csv,.txt,text/csv" onChange={e => importar(i, e.target.files?.[0])} /></Campo>
               {h.matriz && <Campo rotulo="Vale para turmas com ingresso a partir de" style={{ flex: '0 0 240px' }}><input className="inp num" type="number" value={h.matriz.ingressoDe} onChange={e => setHab(i, { matriz: { ...h.matriz!, ingressoDe: +e.target.value } })} /></Campo>}
             </div>
-            {h.matriz && <span className="status ok" style={{ alignSelf: 'flex-start' }}>{h.matriz.componentes.length} componentes de {h.matriz.arquivo} ({h.matriz.componentes.filter(x => x.natureza === 'obrigatoria').length} obrigatórios)</span>}
+            {h.matriz && <small style={{ color: 'var(--ok)', fontSize: 13 }}>✓ {h.matriz.resumo ?? `${h.matriz.componentes.length} componentes`}</small>}
           </div>
         ))}
         {erroCsv && <span className="status err">{erroCsv}</span>}

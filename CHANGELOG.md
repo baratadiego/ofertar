@@ -3,6 +3,7 @@
 ## 1.3.0 — novembro de 2026
 
 - **Documentos em PDF**: a oferta para discentes, a oferta para docentes e colegiado, o quadro do Departamento e o horário do docente agora também saem em PDF (botões **Baixar .pdf** e **Baixar em PDF**), com o mesmo conteúdo dos documentos Word, cabeçalho e rodapé com versão, data e páginas. O PDF é gerado no próprio navegador, sem enviar dados a nenhum servidor.
+- **Matriz a partir do Sigaa**: importe o PDF da estrutura curricular (Portal do Coordenador → imprimir → salvar como PDF). O app lê códigos, nomes, CH, níveis e optativos, preenche nome, habilitação e ano de vigor da matriz e confere a soma da CH com os totais do documento. Funciona em Configurações → Matrizes e no assistente de curso novo; o PDF é lido no navegador.
 - Manual atualizado.
 
 ## 1.2.0 — novembro de 2026
