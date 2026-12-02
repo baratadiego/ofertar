@@ -45,7 +45,7 @@ Projeto
 ```json
 {
   "id": "a01",
-  "codigo": "DCBS0322",
+  "codigo": "EXB0322",
   "nome": "Histologia e Hematologia",
   "ch": 75,
   "turmas": ["2026-BACH"],

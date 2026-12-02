@@ -515,7 +515,7 @@ export const sugereModuloLivre = (nome: string) => RE_MODULO_LIVRE.test(nome || 
 
 /** Ajustes em projetos salvos por versões anteriores do app */
 export function migrar(p: Projeto): Projeto {
-  if (!p.config.quadroDepartamento && /amap/i.test(p.config.instituicao)) {
+  if (!p.config.quadroDepartamento && /amap/i.test(p.config.instituicao) && /biol/i.test(p.config.curso)) {
     p.config.quadroDepartamento = {
       cabecalho: 'MINISTÉRIO DA EDUCAÇÃO\nFUNDAÇÃO UNIVERSIDADE FEDERAL DO AMAPÁ\nPRÓ-REITORIA DE ENSINO DE GRADUAÇÃO\nDEPARTAMENTO DE CIÊNCIAS BIOLÓGICAS E DA SAÚDE\nCOMISSÃO TÉCNICA PEDAGÓGICA DO DCBS',
       orientacoes: ORIENTACOES_DCBS,
@@ -558,11 +558,6 @@ export function corTurma(_c: Config, t: Turma): { forte: string; clara: string }
 export function componentesDeOutrosColegiados(p: Projeto, s: Semestre) {
   const ext = new Set(p.docentes.filter(d => d.vinculo === 'externo').map(d => d.id))
   return s.aulas.filter(a => a.externo || a.alocacao.some(x => ext.has(x.docente)))
-}
-/** Sem docente e sem marcação de outro colegiado: precisam de docente do próprio curso (não vão no memorando) */
-export function semDocenteInterno(p: Projeto, s: Semestre) {
-  const fora = new Set(componentesDeOutrosColegiados(p, s).map(a => a.id))
-  return s.aulas.filter(a => a.alocacao.length === 0 && !fora.has(a.id))
 }
 
 // ---------------- quadro de ofertas para o Departamento ----------------

@@ -1,6 +1,6 @@
 ﻿nivel;codigo;nome;ch;natureza
-1;DCBS0309;Biologia Celular;60;obrigatoria
-1;DCBS0312;Química Geral e Inorgânica;75;obrigatoria
-2;DCBS0323;Bioestatística;60;obrigatoria
-3;DCBS0333;Atividade Curricular de Extensão – ACE I;90;obrigatoria
-0;DCBS0311;Herpetologia: Introdução aos Anfíbios e Répteis;60;optativa
+1;ABC0101;Introdução ao Curso;60;obrigatoria
+1;ABC0102;Fundamentos de Matemática;75;obrigatoria
+2;ABC0201;Estatística;60;obrigatoria
+3;ABC0301;Atividade Curricular de Extensão – ACE I;90;obrigatoria
+0;ABC0901;Tópicos Especiais;60;optativa

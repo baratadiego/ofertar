@@ -133,28 +133,44 @@ export async function gerarDocx(proj: Projeto, s: Semestre, tipo: 'discente' | '
   return Packer.toBlob(doc)
 }
 
-export function memorandoExternos(proj: Projeto, s: Semestre) {
+/** Rascunho de memorando pedindo a indicação de docente para os componentes "A definir",
+ *  agrupados pelo colegiado responsável (quando informado no componente). */
+export function memorandoADefinir(proj: Projeto, s: Semestre, excluir: ReadonlySet<string> = new Set()) {
   const c = proj.config
-  const ext = componentesDeOutrosColegiados(proj, s)
+  const aulas = s.aulas.filter(a => a.alocacao.length === 0 && !excluir.has(a.id))
   const grupos = new Map<string, { rotulo: string; aulas: Aula[] }>()
-  for (const a of ext) {
-    const rot = a.colegiado.trim() || 'Colegiado a identificar'
+  for (const a of aulas) {
+    const rot = a.colegiado.trim() || '[colegiado ou curso responsável]'
     const k = norm(rot)
     const g = grupos.get(k) ?? { rotulo: rot, aulas: [] }
     g.aulas.push(a)
     grupos.set(k, g)
   }
-  const doc = (id: string) => proj.docentes.find(d => d.id === id)
-  const linha = (a: Aula) => `• ${a.codigo} ${a.nome} (${a.ch}h) – ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')} – ${a.moduloLivre ? 'módulo livre' : resumoHorarios(c, a.horarios) || 'horário a definir'}`
+  const ano = s.rotulo.split('.')[0]
+  const coords = [...new Set(c.habilitacoes.map(h => h.coordenador?.trim()).filter(Boolean))]
+  const linha = (a: Aula) => `• ${a.codigo} ${a.nome} (${a.ch}h) – turma ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')} – ${a.moduloLivre ? 'módulo livre' : resumoHorarios(c, a.horarios) || 'horário a definir'}`
   const partes: string[] = []
   for (const { rotulo, aulas } of grupos.values()) {
-    const sem = aulas.filter(a => a.alocacao.length === 0)
-    const com = aulas.filter(a => a.alocacao.length > 0)
-    let txt = `Para: ${rotulo}\n\nAssunto: Docentes para componentes curriculares – ${c.curso} ${s.rotulo}\n\nPrezados(as),\n\n`
-    if (sem.length) txt += `O Colegiado de ${c.curso} solicita a indicação de docente para o(s) componente(s) abaixo no semestre ${s.rotulo}:\n\n${sem.map(linha).join('\n')}\n\n`
-    if (com.length) txt += `${sem.length ? 'Solicitamos também' : 'O Colegiado de ' + c.curso + ' solicita'} a confirmação do(s) docente(s) indicado(s) para:\n\n${com.map(a => `${linha(a)} – docente: ${a.alocacao.map(x => `${doc(x.docente)?.tratamento ?? ''} ${doc(x.docente)?.nome ?? 'não cadastrado'}`.trim()).join(', ')}`).join('\n')}\n\n`
-    txt += `Atenciosamente,\nCoordenação do Curso de ${c.curso}`
-    partes.push(txt)
+    const varios = aulas.length > 1
+    partes.push([
+      `Memorando nº ____/${ano} – Coordenação do Curso de ${c.curso}`,
+      '',
+      `De: Coordenação do Curso de ${c.curso}${c.instituicao ? ` – ${c.instituicao}` : ''}`,
+      `Para: ${rotulo}`,
+      `Assunto: Solicitação de docente para ${varios ? 'componentes curriculares' : 'componente curricular'} – ${s.rotulo}`,
+      '',
+      'Prezados(as),',
+      '',
+      `Solicitamos a indicação de docente para ${varios ? 'os componentes curriculares abaixo, ofertados' : 'o componente curricular abaixo, ofertado'} ao Curso de ${c.curso} no semestre letivo ${s.rotulo}, ${varios ? 'que ainda estão' : 'que ainda está'} sem docente definido:`,
+      '',
+      ...aulas.map(linha),
+      '',
+      'Pedimos que a indicação seja informada até ____/____/______, para a inclusão no quadro de ofertas do semestre.',
+      '',
+      'Atenciosamente,',
+      '',
+      coords.length === 1 ? `${coords[0]}\nCoordenador(a) do Curso de ${c.curso}` : `Coordenação do Curso de ${c.curso}`,
+    ].join('\n'))
   }
   return partes.join('\n\n────────────────────────\n\n')
 }
@@ -178,7 +194,7 @@ export async function gerarQuadroDepartamento(proj: Projeto, s: Semestre): Promi
   ]
   const dias = c.dias.map(d => d.replace(/ª feira/i, '').trim())
   const NOMES = ['SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO', 'DOMINGO']
-  // mesma ordem do quadro do DCBS (Licenciatura antes de Bacharelado)
+  // habilitações em ordem alfabética decrescente (ex.: Licenciatura antes de Bacharelado)
   for (const h of [...c.habilitacoes].sort((x, y) => y.nome.localeCompare(x.nome))) {
     const aulas = s.aulas.filter(a => habilitacaoDoComponente(c, s, a) === h.id)
     if (!aulas.length) continue

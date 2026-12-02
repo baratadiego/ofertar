@@ -105,8 +105,8 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
           <Campo rotulo="Departamento ou unidade (opcional)"><input className="inp" value={curso.unidade} onChange={e => setCurso({ ...curso, unidade: e.target.value })} /></Campo>
         </div>
         <div className="linha">
-          <Campo rotulo="Curso"><input className="inp" value={curso.curso} placeholder="Ex.: Ciências Biológicas" onChange={e => setCurso({ ...curso, curso: e.target.value })} /></Campo>
-          <Campo rotulo="Sigla" style={{ flex: '0 0 140px' }}><input className="inp" value={curso.sigla} placeholder="Ex.: CBIO" onChange={e => setCurso({ ...curso, sigla: e.target.value })} /></Campo>
+          <Campo rotulo="Curso"><input className="inp" value={curso.curso} placeholder="Ex.: Licenciatura em Química" onChange={e => setCurso({ ...curso, curso: e.target.value })} /></Campo>
+          <Campo rotulo="Sigla" style={{ flex: '0 0 140px' }}><input className="inp" value={curso.sigla} placeholder="Ex.: QUIM" onChange={e => setCurso({ ...curso, sigla: e.target.value })} /></Campo>
         </div>
         <div>
           <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Habilitações do curso</div>

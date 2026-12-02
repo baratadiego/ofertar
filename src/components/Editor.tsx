@@ -91,7 +91,7 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar 
       </>
     }>
       <Campo rotulo="Buscar na matriz (código ou nome)">
-        <input className="inp" id="busca-matriz" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Ex.: zoologia, DCBS0332" autoFocus={!aula} />
+        <input className="inp" id="busca-matriz" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Código ou parte do nome" autoFocus={!aula} />
       </Campo>
       {habs.size > 0 && (
         <label className="check" style={{ marginTop: -6 }}>

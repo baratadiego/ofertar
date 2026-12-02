@@ -1,4 +1,4 @@
-cff-version: 1.3.0
+cff-version: 1.3.1
 message: "Se você usar este software, por favor cite-o como abaixo."
 type: software
 title: "Ofertar: organizador de ofertas de disciplinas para coordenações de curso"
@@ -21,7 +21,7 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.23567683
     description: "Versão 1.0.0 arquivada no Zenodo"
-date-released: 2026-11-29
+date-released: 2026-12-02
 license: MIT
 repository-code: "https://github.com/baratadiego/ofertar"
 url: "https://ofertar-cyan.vercel.app"

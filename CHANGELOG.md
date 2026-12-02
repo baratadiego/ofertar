@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.3.1 — dezembro de 2026
+
+- **Memorando de solicitação de docente**: o rascunho agora pede a indicação de docente para todos os componentes **A definir**, um texto por colegiado responsável, com número, remetente, assunto, prazo e assinatura do(a) coordenador(a). Uma lista permite desmarcar os componentes que o próprio curso vai assumir. Componentes que já têm docente externo não entram mais.
+- **Sem informações de Ciências Biológicas em outros cursos**: o cabeçalho e as orientações do quadro do DCBS só são preenchidos para Ciências Biológicas da UNIFAP (antes iam para qualquer curso da UNIFAP); o modelo de matriz (.csv) e os exemplos da tela usam códigos genéricos.
+
 ## 1.3.0 — novembro de 2026
 
 - **Documentos em PDF**: a oferta para discentes, a oferta para docentes e colegiado, o quadro do Departamento e o horário do docente agora também saem em PDF (botões **Baixar .pdf** e **Baixar em PDF**), com o mesmo conteúdo dos documentos Word, cabeçalho e rodapé com versão, data e páginas. O PDF é gerado no próprio navegador, sem enviar dados a nenhum servidor.

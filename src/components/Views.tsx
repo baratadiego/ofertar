@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Docente, Problema, Projeto, Semestre, Versao } from '../lib/types'
-import { diferencas, distribuicaoCH, minimoEnsino, semDocenteInterno, matrizDaTurma, nomeDocente, periodoDaTurma, resumoHorarios, rotuloStatus, rotuloTurma, turmaCurta, uid, type StatusCH } from '../lib/model'
-import { csvCargaHoraria, gerarDocx, gerarHorarioDocente, gerarQuadroDepartamento, memorandoExternos } from '../lib/exportar'
+import { diferencas, distribuicaoCH, minimoEnsino, matrizDaTurma, nomeDocente, periodoDaTurma, resumoHorarios, rotuloStatus, rotuloTurma, turmaCurta, uid, type StatusCH } from '../lib/model'
+import { csvCargaHoraria, gerarDocx, gerarHorarioDocente, gerarQuadroDepartamento, memorandoADefinir } from '../lib/exportar'
 import { gerarHorarioDocentePdf, gerarPdf, gerarQuadroDepartamentoPdf } from '../lib/exportarPdf'
 import { baixar } from '../lib/storage'
 import { Campo, Modal, Pill } from './ui'
@@ -452,8 +452,10 @@ export function VersoesView({ proj, sem, mudarSem, avisar }: { proj: Projeto; se
 
 // =============== EXPORTAR ===============
 export function ExportarView({ proj, sem, avisar, salvarArquivo }: { proj: Projeto; sem: Semestre; avisar: (m: string) => void; salvarArquivo: () => void }) {
-  const memo = memorandoExternos(proj, sem)
-  const internos = semDocenteInterno(proj, sem)
+  const aDefinir = sem.aulas.filter(a => a.alocacao.length === 0)
+  // componentes "A definir" que o próprio curso vai assumir ficam fora do memorando (só nesta tela)
+  const [foraMemo, setForaMemo] = useState<Set<string>>(() => new Set())
+  const memo = memorandoADefinir(proj, sem, foraMemo)
   const [gerando, setGerando] = useState('')
   const base = `Ofertas_${proj.config.sigla || 'Curso'}_${sem.rotulo.replace('.', '_')}`
   const nomeQuadro = `OFERTA_${sem.rotulo.replace('.', '_')}_${proj.config.sigla || 'CURSO'}_${[...proj.config.habilitacoes].sort((x, y) => y.nome.localeCompare(x.nome)).map(h => (h.abrev || h.nome)[0]).join('_')}`
@@ -496,12 +498,17 @@ export function ExportarView({ proj, sem, avisar, salvarArquivo }: { proj: Proje
         </div></div>
       </div>
       <div className="cartao">
-        <div className="cab"><h3>Rascunho de memorando – docentes de outros colegiados</h3>
-          <button className="btn sm" onClick={() => navigator.clipboard?.writeText(memo).then(() => avisar('Texto copiado'), () => avisar('Não foi possível copiar; selecione o texto manualmente'))}>Copiar texto</button></div>
+        <div className="cab"><h3>Rascunho de memorando – solicitação de docente</h3>
+          <button className="btn sm" disabled={!memo} onClick={() => navigator.clipboard?.writeText(memo).then(() => avisar('Texto copiado'), () => avisar('Não foi possível copiar; selecione o texto manualmente'))}>Copiar texto</button></div>
         <div className="pad">
-          <span className="muted" style={{ fontSize: 13 }}>Entram aqui os componentes marcados como “Docente de outro colegiado” ou com docente externo alocado, agrupados pelo colegiado responsável. Atualiza sozinho a cada mudança na oferta.</span>
-          <pre className="memo">{memo || 'Nenhum componente de outro colegiado neste semestre.'}</pre>
-          {internos.length > 0 && <small className="muted">{internos.length} componente(s) sem docente não estão no memorando por não estarem marcados como de outro colegiado: {internos.map(a => a.codigo || a.nome).join(', ')}. Se algum deles depende de outro colegiado, marque essa opção no componente.</small>}
+          <span className="muted" style={{ fontSize: 13 }}>Pede a indicação de docente para os componentes que estão <b>A definir</b>, um memorando por colegiado responsável (informado no componente, em “Docente de outro colegiado”). Desmarque os que o próprio curso vai assumir. Atualiza sozinho a cada mudança na oferta.</span>
+          {aDefinir.length > 0 && <div className="memo-lista" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', fontSize: 13 }}>
+            {aDefinir.map(a => <label key={a.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <input type="checkbox" checked={!foraMemo.has(a.id)} onChange={e => setForaMemo(prev => { const n = new Set(prev); if (e.target.checked) n.delete(a.id); else n.add(a.id); return n })} />
+              <span><span className="mono">{a.codigo}</span> {a.nome}{a.colegiado.trim() ? <span className="muted"> · {a.colegiado.trim()}</span> : ''}</span>
+            </label>)}
+          </div>}
+          <pre className="memo">{memo || (aDefinir.length ? 'Todos os componentes A definir foram desmarcados.' : 'Nenhum componente A definir neste semestre.')}</pre>
         </div>
       </div>
       <div className="cartao">

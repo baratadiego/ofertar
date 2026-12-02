@@ -59,7 +59,7 @@
   <div class="rodape">
     Francisco Diego Barros Barata<br>
     Laboratório Multidisciplinar de Ensino (LAMEN) · Universidade Federal do Amapá<br>
-    Versão 1.3.0 · novembro de 2026 · Software livre, licença MIT
+    Versão 1.3.1 · dezembro de 2026 · Software livre, licença MIT
   </div>
 </section>
 
@@ -238,7 +238,7 @@
   <tr><td>A mesma disciplina para duas turmas, no mesmo horário e com o mesmo docente</td><td>No componente, marque as duas turmas. Ele aparece nos dois quadros e a CH conta uma vez para o docente.</td></tr>
   <tr><td>Mais de um docente no componente</td><td>Em Docentes, adicione cada um e divida a CH (ex.: 60h + 45h).</td></tr>
   <tr><td>Estágio, prática, ACE, TCC</td><td><b>Mover para módulo livre</b>: o componente fica sem horário fixo e sai como “Módulo livre” nos documentos.</td></tr>
-  <tr><td>Docente de outro colegiado</td><td>Marque <b>Docente de outro colegiado</b> e informe qual. O componente entra no memorando.</td></tr>
+  <tr><td>Docente de outro colegiado</td><td>Marque <b>Docente de outro colegiado</b> e informe qual. Enquanto estiver sem docente, o componente entra no memorando endereçado a esse colegiado.</td></tr>
   <tr><td>Optativas no mesmo horário</td><td>Marque <b>Optativa</b>: optativas podem coincidir sem gerar choque.</td></tr>
   <tr><td>Turno da noite</td><td>Marque <b>Noite</b> acima do quadro. Qualquer turno pode ser escondido; se tiver aulas, aparece o aviso “aulas ocultas”.</td></tr>
   <tr><td>Turma que não está na lista</td><td><b>+ Adicionar turma</b>, no fim da lista de turmas.</td></tr>
@@ -280,9 +280,9 @@
   <tr><td>Oferta para docentes (.docx ou .pdf)</td><td>Os quadros, mais a distribuição da carga horária docente, componentes a definir e docentes externos.</td></tr>
   <tr><td>Quadro para o Departamento (.docx ou .pdf)</td><td>Uma linha por componente e docente, com a CH do docente e o horário no padrão do Sigaa (ex.: <code>T1234</code>), por habilitação, com coordenador e orientações.</td></tr>
   <tr><td>Planilha de carga horária (.csv)</td><td>CH prevista e alocada de cada docente, para abrir no Excel.</td></tr>
-  <tr><td>Rascunho de memorando</td><td>Texto por colegiado, pedindo indicação ou confirmação de docentes de outros colegiados. Atualiza a cada mudança na oferta.</td></tr>
+  <tr><td>Rascunho de memorando</td><td>Solicitação de docente para os componentes <b>A definir</b>, um texto por colegiado responsável, com o nome do curso, o semestre, as turmas e os horários. Desmarque os componentes que o próprio curso vai assumir. Atualiza a cada mudança na oferta.</td></tr>
 </table>
-<p>Cada documento tem dois botões: <b>Baixar .docx</b>, para editar no Word antes de enviar, e <b>Baixar .pdf</b>, pronto para enviar ou anexar a um processo, com o mesmo conteúdo e a mesma disposição. Os documentos trazem no rodapé a identificação do app, a data e a hora em que foram gerados e a numeração das páginas (ex.: <i>Gerado pelo Ofertar 1.3.0 em 22/10/2026 às 10:55 · Oferta 2027.1 · Página 1 de 3</i>). Assim fica fácil saber qual versão foi enviada.</p>
+<p>Cada documento tem dois botões: <b>Baixar .docx</b>, para editar no Word antes de enviar, e <b>Baixar .pdf</b>, pronto para enviar ou anexar a um processo, com o mesmo conteúdo e a mesma disposição. Os documentos trazem no rodapé a identificação do app, a data e a hora em que foram gerados e a numeração das páginas (ex.: <i>Gerado pelo Ofertar 1.3.1 em 22/10/2026 às 10:55 · Oferta 2027.1 · Página 1 de 3</i>). Assim fica fácil saber qual versão foi enviada.</p>
 <div class="duas">
   <figure><img src="../telas/16-word-discentes.png" alt=""><figcaption>Oferta para discentes.</figcaption></figure>
   <figure><img src="../telas/17-word-quadro.png" alt=""><figcaption>Quadro para o Departamento.</figcaption></figure>
@@ -316,7 +316,7 @@
 <h3>Os acentos da matriz importada saíram errados.</h3>
 <p>O Ofertar reconhece os arquivos CSV salvos pelo Excel. Se ainda assim houver problema, salve como “CSV UTF-8” no Excel e importe de novo.</p>
 <h3>Por que um componente não aparece no memorando?</h3>
-<p>O memorando reúne só os componentes marcados como <b>Docente de outro colegiado</b> ou com docente externo alocado. Os demais sem docente aparecem num aviso abaixo do memorando.</p>
+<p>O memorando reúne os componentes que estão <b>A definir</b> (sem docente alocado). Se o componente já tem docente, ele não entra. Se estiver sem docente e não aparecer, confira se ele não foi desmarcado na lista acima do texto. Para endereçar ao colegiado certo, marque <b>Docente de outro colegiado</b> no componente e informe qual; sem isso, o texto sai com “[colegiado ou curso responsável]” para você completar.</p>
 <h3>Uma turma conjunta aparece duas vezes no quadro do Departamento?</h3>
 <p>Não. Ela entra uma vez, na habilitação cuja matriz tem o código, para evitar duplicidade no Sigaa.</p>
 <h3>Posso usar em outro curso ou outra instituição?</h3>

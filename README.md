@@ -18,7 +18,7 @@ Desenvolvido no **Laboratório Multidisciplinar de Ensino (LAMEN)** da **Univers
 
 ## Por que existe
 
-A oferta costuma ser montada num documento de texto com uma tabela por turma. Essa mesma informação é depois redigitada na tabela de carga horária docente, no quadro de componentes "a definir", no memorando aos outros colegiados, no quadro enviado ao Departamento e em cada versão (prévia, discentes, docentes, final). Com isso, é fácil um docente aparecer em duas turmas no mesmo horário, a carga horária não bater com a grade ou uma obrigatória ficar de fora.
+A oferta costuma ser montada num documento de texto com uma tabela por turma. Essa mesma informação é depois redigitada na tabela de carga horária docente, no quadro de componentes "a definir", no memorando que pede docente aos outros colegiados, no quadro enviado ao Departamento e em cada versão (prévia, discentes, docentes, final). Com isso, é fácil um docente aparecer em duas turmas no mesmo horário, a carga horária não bater com a grade ou uma obrigatória ficar de fora.
 
 No Ofertar existe **uma base só**: você monta a grade e o resto é calculado a partir dela.
 

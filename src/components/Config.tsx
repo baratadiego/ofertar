@@ -10,11 +10,11 @@ type MudarSem = (fn: (s: Semestre, p: Projeto) => void) => void
 
 const MODELO_CSV = [
   'nivel;codigo;nome;ch;natureza',
-  '1;DCBS0309;Biologia Celular;60;obrigatoria',
-  '1;DCBS0312;Química Geral e Inorgânica;75;obrigatoria',
-  '2;DCBS0323;Bioestatística;60;obrigatoria',
-  '3;DCBS0333;Atividade Curricular de Extensão – ACE I;90;obrigatoria',
-  '0;DCBS0311;Herpetologia: Introdução aos Anfíbios e Répteis;60;optativa',
+  '1;ABC0101;Introdução ao Curso;60;obrigatoria',
+  '1;ABC0102;Fundamentos de Matemática;75;obrigatoria',
+  '2;ABC0201;Estatística;60;obrigatoria',
+  '3;ABC0301;Atividade Curricular de Extensão – ACE I;90;obrigatoria',
+  '0;ABC0901;Tópicos Especiais;60;optativa',
 ].join('\r\n') + '\r\n'
 export const baixarModelo = () => baixar(new Blob(['\ufeff' + MODELO_CSV], { type: 'text/csv' }), 'modelo-matriz.csv')
 
@@ -80,7 +80,7 @@ export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir
       <div className="grid2">
         <div className="cartao"><div className="cab"><h3>Curso</h3></div><div className="pad">
           <Campo rotulo="Instituição"><input className="inp" id="cfg-inst" value={c.instituicao} onChange={e => mudar(p => { p.config.instituicao = e.target.value })} /></Campo>
-          <Campo rotulo="Departamento / unidade (cabeçalho dos documentos)"><input className="inp" id="cfg-unid" value={c.unidade ?? ''} placeholder="Ex.: Departamento de Ciências Biológicas e da Saúde" onChange={e => mudar(p => { p.config.unidade = e.target.value })} /></Campo>
+          <Campo rotulo="Departamento / unidade (cabeçalho dos documentos)"><input className="inp" id="cfg-unid" value={c.unidade ?? ''} placeholder="Ex.: Departamento de Ciências Exatas" onChange={e => mudar(p => { p.config.unidade = e.target.value })} /></Campo>
           <div className="linha">
             <Campo rotulo="Curso"><input className="inp" id="cfg-curso" value={c.curso} onChange={e => mudar(p => { p.config.curso = e.target.value })} /></Campo>
             <Campo rotulo="Sigla" style={{ flex: '0 0 110px' }}><input className="inp" id="cfg-sigla" value={c.sigla} onChange={e => mudar(p => { p.config.sigla = e.target.value })} /></Campo>
@@ -281,8 +281,8 @@ function MatrizModal({ proj, matriz, onSalvar, onExcluir, onFechar, avisar }: { 
             <thead><tr><th>Coluna</th><th>O que vai nela</th><th>Exemplo</th></tr></thead>
             <tbody>
               <tr><td className="mono">nivel</td><td>Semestre/nível na matriz. Use 0 para optativas sem nível.</td><td className="mono">1</td></tr>
-              <tr><td className="mono">codigo</td><td>Código do componente no Sigaa.</td><td className="mono">DCBS0309</td></tr>
-              <tr><td className="mono">nome</td><td>Nome do componente.</td><td className="mono">Biologia Celular</td></tr>
+              <tr><td className="mono">codigo</td><td>Código do componente no Sigaa.</td><td className="mono">ABC0101</td></tr>
+              <tr><td className="mono">nome</td><td>Nome do componente.</td><td className="mono">Introdução ao Curso</td></tr>
               <tr><td className="mono">ch</td><td>Carga horária total, só o número (60 ou 60h).</td><td className="mono">60</td></tr>
               <tr><td className="mono">natureza</td><td>obrigatoria ou optativa.</td><td className="mono">obrigatoria</td></tr>
             </tbody>
