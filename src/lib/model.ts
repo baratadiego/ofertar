@@ -381,11 +381,11 @@ export function diferencas(p: Projeto, antes: { aulas: Aula[] }, depois: { aulas
   const docs = (a: Aula) => a.alocacao.map(x => nomeDocente(doc.get(x.docente))).join(', ') || 'A definir'
   const A = new Map(antes.aulas.map(a => [a.id, a]))
   const B = new Map(depois.aulas.map(a => [a.id, a]))
-  const out: { tipo: 'incluido' | 'removido' | 'alterado'; aula: string; mudancas: string[] }[] = []
+  const out: { id: string; tipo: 'incluido' | 'removido' | 'alterado'; aula: string; mudancas: string[] }[] = []
   for (const [id, b] of B) {
     const a = A.get(id)
     const nome = `${b.codigo} ${b.nome} (${b.turmas.map(x => turmaCurta(c, x)).join(' + ')})`
-    if (!a) { out.push({ tipo: 'incluido', aula: nome, mudancas: [resumoHorarios(c, b.horarios) || 'sem horário', docs(b)] }); continue }
+    if (!a) { out.push({ id, tipo: 'incluido', aula: nome, mudancas: [resumoHorarios(c, b.horarios) || 'sem horário', docs(b)] }); continue }
     const m: string[] = []
     const hA = [...a.horarios].sort().join(), hB = [...b.horarios].sort().join()
     if (hA !== hB) m.push(`Horário: ${resumoHorarios(c, a.horarios) || '—'} → ${resumoHorarios(c, b.horarios) || '—'}`)
@@ -393,9 +393,9 @@ export function diferencas(p: Projeto, antes: { aulas: Aula[] }, depois: { aulas
     if (a.ch !== b.ch) m.push(`CH: ${a.ch}h → ${b.ch}h`)
     if (a.nome !== b.nome || a.codigo !== b.codigo) m.push(`Componente: ${a.codigo} ${a.nome} → ${b.codigo} ${b.nome}`)
     if ([...a.turmas].sort().join() !== [...b.turmas].sort().join()) m.push(`Turmas: ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')} → ${b.turmas.map(x => turmaCurta(c, x)).join(' + ')}`)
-    if (m.length) out.push({ tipo: 'alterado', aula: nome, mudancas: m })
+    if (m.length) out.push({ id, tipo: 'alterado', aula: nome, mudancas: m })
   }
-  for (const [id, a] of A) if (!B.has(id)) out.push({ tipo: 'removido', aula: `${a.codigo} ${a.nome} (${a.turmas.map(x => turmaCurta(c, x)).join(' + ')})`, mudancas: [] })
+  for (const [id, a] of A) if (!B.has(id)) out.push({ id, tipo: 'removido', aula: `${a.codigo} ${a.nome} (${a.turmas.map(x => turmaCurta(c, x)).join(' + ')})`, mudancas: [] })
   return out
 }
 
@@ -406,7 +406,10 @@ export function rotuloParaAnoPeriodo(rotulo: string) {
   return { ano: +m[1], periodo: +m[2] }
 }
 
-export function criarSemestre(p: Projeto, rotulo: string, baseId: string | null): Semestre {
+/** opções ao reaproveitar um semestre: observações e cores das turmas, componentes com docentes e horários marcados */
+export interface OpcoesNovoSemestre { turmas?: boolean; componentes?: boolean; horarios?: boolean }
+export function criarSemestre(p: Projeto, rotulo: string, baseId: string | null, op: OpcoesNovoSemestre = {}): Semestre {
+  const { turmas: levarTurmas = true, componentes: levarComps = true, horarios: levarHorarios = true } = op
   const ap = rotuloParaAnoPeriodo(rotulo)!
   const c = p.config
   const id = `${ap.ano}-${ap.periodo}`
@@ -431,12 +434,12 @@ export function criarSemestre(p: Projeto, rotulo: string, baseId: string | null)
       for (const t of base.turmas) {
         const nid = `${t.ingresso + delta}-${t.habilitacao}`
         const nt = turmas.find(x => x.id === nid)
-        if (nt) nt.nota = t.nota
+        if (nt && levarTurmas) { nt.nota = t.nota; if (t.cor) nt.cor = t.cor }
       }
-      for (const a of base.aulas) {
+      for (const a of levarComps ? base.aulas : []) {
         const nts = a.turmas.map(x => { const [ing, h] = x.split('-'); return `${+ing + delta}-${h}` }).filter(x => ids.has(x))
         if (!nts.length) continue
-        novo.aulas.push({ ...structuredClone(a), id: uid('a'), turmas: nts })
+        novo.aulas.push({ ...structuredClone(a), id: uid('a'), turmas: nts, ...(levarHorarios ? {} : { horarios: [] }) })
       }
       novo.chPrevista = {}
     }
