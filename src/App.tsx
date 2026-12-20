@@ -14,15 +14,15 @@ import { Icone } from './components/Icones'
 import { migrar, periodoDaTurma, rotuloTurma } from './lib/model'
 
 type Aba = 'inicio' | 'grade' | 'docentes' | 'matriz' | 'pendencias' | 'versoes' | 'exportar' | 'config'
-const ABAS: { id: Aba; nome: string; grupo: 'oferta' | 'conferencia' | 'projeto'; desc: string }[] = [
-  { id: 'inicio', nome: 'Início', grupo: 'oferta', desc: 'Resumo do semestre e o que precisa de atenção.' },
-  { id: 'grade', nome: 'Grade', grupo: 'oferta', desc: 'Escolha um componente à direita e clique nas células para marcar os horários.' },
-  { id: 'docentes', nome: 'Docentes', grupo: 'oferta', desc: 'CH somada automaticamente a partir da grade. Informe a CH prevista (PAID) para conferir.' },
-  { id: 'matriz', nome: 'Matriz', grupo: 'conferencia', desc: 'Obrigatórias de cada período segundo a matriz do ano de ingresso da turma.' },
-  { id: 'pendencias', nome: 'Pendências', grupo: 'conferencia', desc: 'Conferência automática: choques, docentes, CH e matriz.' },
-  { id: 'versoes', nome: 'Versões', grupo: 'conferencia', desc: 'Guarde cada versão enviada e compare o que mudou.' },
-  { id: 'exportar', nome: 'Documentos', grupo: 'projeto', desc: 'Word ou PDF para discentes e docentes, CSV de CH e memorando.' },
-  { id: 'config', nome: 'Configurações', grupo: 'projeto', desc: 'Curso, horários, habilitações, matrizes e turmas do semestre.' },
+const ABAS: { id: Aba; nome: string; curto: string; grupo: 'oferta' | 'conferencia' | 'projeto'; desc: string; principal?: boolean }[] = [
+  { id: 'inicio', nome: 'Início', curto: 'Início', principal: true, grupo: 'oferta', desc: 'Resumo do semestre e o que precisa de atenção.' },
+  { id: 'grade', nome: 'Grade', curto: 'Grade', principal: true, grupo: 'oferta', desc: 'Escolha um componente à direita e clique nas células para marcar os horários.' },
+  { id: 'docentes', nome: 'Docentes', curto: 'Docentes', principal: true, grupo: 'oferta', desc: 'CH somada automaticamente a partir da grade. Informe a CH prevista (PAID) para conferir.' },
+  { id: 'matriz', nome: 'Matriz', curto: 'Matriz', grupo: 'conferencia', desc: 'Obrigatórias de cada período segundo a matriz do ano de ingresso da turma.' },
+  { id: 'pendencias', nome: 'Pendências', curto: 'Pendências', principal: true, grupo: 'conferencia', desc: 'Conferência automática: choques, docentes, CH e matriz.' },
+  { id: 'versoes', nome: 'Versões', curto: 'Versões', grupo: 'conferencia', desc: 'Guarde cada versão enviada e compare o que mudou.' },
+  { id: 'exportar', nome: 'Documentos', curto: 'Exportar', grupo: 'projeto', desc: 'Word ou PDF para discentes e docentes, CSV de CH e memorando.' },
+  { id: 'config', nome: 'Configurações', curto: 'Config.', grupo: 'projeto', desc: 'Curso, horários, habilitações, matrizes e turmas do semestre.' },
 ]
 const GRUPOS = { oferta: 'Oferta', conferencia: 'Conferência', projeto: 'Projeto' }
 type Tema = 'light' | 'dark' | 'system'
@@ -108,6 +108,9 @@ export default function App() {
     verificar()
     return () => window.clearInterval(t)
   }, [sujo])
+  const [, tique] = useState(0)
+  useEffect(() => { const t = window.setInterval(() => tique(x => x + 1), 60_000); return () => window.clearInterval(t) }, [])
+  const [maisAberto, setMaisAberto] = useState(false)
   const adiarLembrete = () => { const pd = pendencia.current; pd.proximo = Date.now() + 20 * 60_000; pd.desde = Date.now(); pd.alteracoes = 0; setLembrete(false) }
 
   const mudar = useCallback((fn: (p: Projeto) => void) => {
@@ -199,20 +202,30 @@ export default function App() {
   const abaInfo = ABAS.find(a => a.id === aba) ?? ABAS[0]
   const turmaObj = sem.turmas.find(t => t.id === turmaAtual)
   const titulo = aba === 'grade' && turmaObj ? rotuloTurma(proj.config, sem, turmaObj).replace(/ · \d+º sem\.$/, '') : aba === 'inicio' ? `Oferta ${sem.rotulo}` : abaInfo.nome
+  const compacto = recolhido || aba === 'grade'
+  const pd = pendencia.current
+  const minutos = pd.desde ? Math.floor((Date.now() - pd.desde) / 60_000) : 0
+  const textoSalvo = sujo
+    ? `${pd.alteracoes || 1} alteraç${(pd.alteracoes || 1) > 1 ? 'ões' : 'ão'} fora do arquivo${minutos >= 1 ? ` · há ${minutos} min` : ''}`
+    : nomeArq ? `Salvo em ${nomeArq}` : 'Guardado no navegador'
+  const irAba = (a: Aba) => { setAba(a); setMaisAberto(false) }
   const sigla = (proj.config.sigla || proj.config.curso).slice(0, 2).toUpperCase()
 
   return (
-    <div className={`shell ${recolhido ? 'recolhido' : ''}`}>
+    <div className={`shell ${compacto ? 'recolhido' : ''} ${maisAberto ? 'mais-aberto' : ''}`}>
       <aside className="lateral" aria-label="Menu">
+        <button className="fechar-mais" onClick={() => setMaisAberto(false)} aria-label="Fechar menu">✕</button>
         <div className="logo">
           <span className="sel" title={proj.config.curso}>{sigla}</span>
           <div className="txt"><b>Ofertar</b><span>{proj.config.curso}</span></div>
-          <button className="recolher" onClick={alternarMenu} aria-label={recolhido ? 'Expandir menu' : 'Recolher menu'} title={recolhido ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!recolhido}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" />{recolhido ? <path d="M13 10l2 2-2 2" /> : <path d="M15 10l-2 2 2 2" />}</svg>
+          <button className="recolher" onClick={alternarMenu} aria-label={compacto ? 'Expandir menu' : 'Recolher menu'} title={compacto ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!compacto} disabled={aba === 'grade'}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" />{compacto ? <path d="M13 10l2 2-2 2" /> : <path d="M15 10l-2 2 2 2" />}</svg>
           </button>
         </div>
-        {recolhido
-          ? <button className="sem-mini" onClick={alternarMenu} title={`Semestre ${sem.rotulo} — clique para trocar`}>{sem.rotulo}</button>
+        {compacto
+          ? <select className="sem-mini" value={sem.id} onChange={e => setSemId(e.target.value)} title={`Semestre ${sem.rotulo} — escolha para trocar`} aria-label="Semestre">
+              {[...proj.semestres].sort((a, b) => b.ano - a.ano || b.periodo - a.periodo).map(s => <option key={s.id} value={s.id}>{s.rotulo}</option>)}
+            </select>
           : (
             <div className="semcard">
               <label htmlFor="sem-sel">Semestre</label>
@@ -225,21 +238,30 @@ export default function App() {
         {(Object.keys(GRUPOS) as (keyof typeof GRUPOS)[]).map(g => [
           <div className="rot" key={g}>{GRUPOS[g]}</div>,
           ...ABAS.filter(a => a.grupo === g).map(a => (
-            <button key={a.id} className="nav-item" title={recolhido ? a.nome : undefined} aria-label={a.nome} aria-current={aba === a.id ? 'page' : undefined} onClick={() => setAba(a.id)}>
-              <Icone nome={a.id} /><span className="txt">{a.nome}</span>
-              {a.id === 'pendencias' && (nErros + nAvisos > 0) && <span className={`badge ${nErros ? 'err' : 'warn'}`}>{nErros + nAvisos}</span>}
+            <button key={a.id} className="nav-item" title={compacto ? a.nome : undefined} aria-label={a.nome} aria-current={aba === a.id ? 'page' : undefined} data-principal={a.principal ? '' : undefined} onClick={() => irAba(a.id)}>
+              <Icone nome={a.id} /><span className="txt">{a.nome}</span><span className="curto">{a.curto}</span>
+              {a.id === 'pendencias' && (nErros + nAvisos > 0) && <span className={`badge ${nErros ? 'err' : 'warn'}`} title={`${nErros} conflito${nErros === 1 ? '' : 's'} · ${nAvisos} aviso${nAvisos === 1 ? '' : 's'}`}>{nErros || nAvisos}</span>}
             </button>
           )),
         ])}
         <div className="rodape">
-          {instalar && <button className="nav-item" title={recolhido ? 'Instalar no computador' : undefined} aria-label="Instalar no computador" onClick={() => { instalar.prompt().catch(() => {}); setInstalar(null) }}><Icone nome="exportar" /><span className="txt">Instalar no computador</span></button>}
-          <button className="nav-item" title={recolhido ? 'Salvar arquivo' : undefined} aria-label="Salvar arquivo" onClick={() => salvar()}><Icone nome="salvar" /><span className="txt">Salvar arquivo</span></button>
-          <button className="nav-item" title={recolhido ? 'Tela inicial' : undefined} aria-label="Tela inicial" onClick={() => setAbertura(true)}><Icone nome="sair" /><span className="txt">Tela inicial</span></button>
+          {instalar && <button className="nav-item" title={compacto ? 'Instalar no computador' : undefined} aria-label="Instalar no computador" onClick={() => { instalar.prompt().catch(() => {}); setInstalar(null) }}><Icone nome="exportar" /><span className="txt">Instalar no computador</span></button>}
+          <button className="nav-item" title={compacto ? 'Salvar arquivo' : undefined} aria-label="Salvar arquivo" onClick={() => salvar()}><Icone nome="salvar" /><span className="txt">Salvar arquivo</span></button>
+          <button className="nav-item" title={compacto ? 'Tela inicial' : undefined} aria-label="Tela inicial" onClick={() => { setMaisAberto(false); setAbertura(true) }}><Icone nome="sair" /><span className="txt">Tela inicial</span></button>
           <div className="tema" role="group" aria-label="Aparência">
             {(['light', 'dark', 'system'] as Tema[]).map(t => <button key={t} aria-pressed={tema === t} onClick={() => setTema(t)}>{t === 'light' ? 'Claro' : t === 'dark' ? 'Escuro' : 'Sistema'}</button>)}
           </div>
         </div>
       </aside>
+      <nav className="barra-celular" aria-label="Navegação">
+        {ABAS.filter(a => a.principal).map(a => (
+          <button key={a.id} aria-current={aba === a.id ? 'page' : undefined} onClick={() => irAba(a.id)}>
+            <Icone nome={a.id} /><span>{a.curto}</span>
+            {a.id === 'pendencias' && nErros > 0 && <b className="badge err">{nErros}</b>}
+          </button>
+        ))}
+        <button aria-expanded={maisAberto} onClick={() => setMaisAberto(true)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg><span>Mais</span></button>
+      </nav>
 
       <div className="principal">
         <header className="cabeca">
@@ -249,19 +271,19 @@ export default function App() {
               {aba === 'grade' && turmaObj ? <><button onClick={() => setAulaSel(null)}>Grade</button><span>›</span><b>{periodoDaTurma(sem, turmaObj)}º semestre</b></> : <b>{abaInfo.nome}</b>}
             </div>
             <h1>{titulo}</h1>
-            <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{abaInfo.desc}</div>
+            {!['grade', 'inicio', 'pendencias'].includes(aba) && <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{abaInfo.desc}</div>}
           </div>
           <div className="acoes">
-            <button className="btn" onClick={desfazer} disabled={!hist.current.antes.length} title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
-            <button className="btn" onClick={refazer} disabled={!hist.current.depois.length} title="Refazer (Ctrl+Y)">↷ Refazer</button>
-            <span className={`salvo ${sujo ? 'pendente' : ''}`} title="As alterações ficam guardadas neste navegador automaticamente">
-              <i />{sujo ? (nomeArq ? `Não salvo em ${nomeArq}` : 'Arquivo não salvo') : nomeArq ? `Salvo em ${nomeArq}` : 'Guardado no navegador'}
+            <button className="btn ico" onClick={desfazer} disabled={!hist.current.antes.length} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
+            <button className="btn ico" onClick={refazer} disabled={!hist.current.depois.length} title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
+            <span className={`salvo ${sujo ? 'pendente' : ''}`} title={sujo ? `As alterações ficam guardadas neste navegador, mas ainda não estão no arquivo${nomeArq ? ' ' + nomeArq : ''}.` : 'As alterações ficam guardadas neste navegador automaticamente'}>
+              <i />{textoSalvo}
             </span>
-            <button className="btn pri" onClick={() => salvar()} title="Salvar no arquivo .json (Ctrl+S)">Salvar arquivo</button>
+            <button className="btn pri" onClick={() => salvar()} title="Salvar no arquivo .json (Ctrl+S)">Salvar<kbd>Ctrl+S</kbd></button>
           </div>
         </header>
         <main className="conteudo">
-          {aba === 'inicio' && <Inicio proj={proj} sem={sem} mudarSem={mudarSem} problemas={problemas} irTurma={irPara} irAba={a => setAba(a)} />}
+          {aba === 'inicio' && <Inicio proj={proj} sem={sem} mudarSem={mudarSem} problemas={problemas} irTurma={irPara} irAba={a => irAba(a)} />}
           {aba === 'grade' && <GradeView proj={proj} sem={sem} mudarSem={mudarSem} problemas={problemas} turmaSel={turmaAtual} setTurmaSel={setTurmaSel} aulaSel={aulaSel} setAulaSel={setAulaSel}
             alternarHorario={(id, cel) => mudarSem(s => { const a = s.aulas.find(x => x.id === id)!; a.horarios = a.horarios.includes(cel) ? a.horarios.filter(h => h !== cel) : [...a.horarios, cel] })}
             abrirEditor={(id, preset) => setEditor({ id, preset })} />}

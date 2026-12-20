@@ -335,14 +335,26 @@ export function PendenciasView({ proj, sem, problemas, mudarSem, irPara, irDocen
   }, [problemas])
   const n = (nv: string) => problemas.filter(p => p.nivel === nv).length
   const ign = sem.ignorados?.length ?? 0
+  const abertos = sem.pendencias.filter(p => !p.feito).length
+  // docente afastado: uma linha por docente, com os componentes em que está alocado
+  const linhas = (tipo: string, ps: Problema[]) => {
+    if (tipo !== 'Docente afastado ou dispensado') return ps.map(p => ({ ...p, ids: [p.id] }))
+    const m = new Map<string, Problema[]>()
+    for (const p of ps) m.set(p.docenteId ?? p.id, [...(m.get(p.docenteId ?? p.id) ?? []), p])
+    return [...m].map(([did, qs]) => {
+      const d = proj.docentes.find(x => x.id === did)
+      const comps = qs.flatMap(q => q.aulaIds ?? []).map(id => sem.aulas.find(a => a.id === id)).filter(Boolean).map(a => `${a!.codigo} ${a!.nome}`)
+      return { ...qs[0], ids: qs.map(q => q.id), texto: `${d ? nomeDocente(d) : did} (${d?.situacao ?? 'indisponível'}) está alocado em ${qs.length} componente${qs.length > 1 ? 's' : ''}`, detalhe: [comps.join(' · '), d?.obs].filter(Boolean).join(' — ') }
+    })
+  }
   return (
     <div className="secao">
       <div className="secao-topo"><div><h2>Pendências · {sem.rotulo}</h2><p>Conferência automática da oferta. Corrija na grade ou marque como “ciente” o que for intencional (por exemplo, turmas de remanescentes).</p></div></div>
       <div className="resumo">
-        <div className="err"><b className="num">{n('erro')}</b><span>conflitos e impedimentos</span></div>
-        <div className="warn"><b className="num">{n('aviso')}</b><span>avisos para resolver</span></div>
-        <div className="info"><b className="num">{n('info')}</b><span>observações sobre a matriz</span></div>
-        <div><b className="num">{sem.pendencias.filter(p => !p.feito).length}</b><span>lembretes abertos</span></div>
+        <div className="err"><b className="num">{n('erro')}</b><span>{n('erro') === 1 ? 'conflito ou impedimento' : 'conflitos e impedimentos'}</span></div>
+        <div className="warn"><b className="num">{n('aviso')}</b><span>{n('aviso') === 1 ? 'aviso para resolver' : 'avisos para resolver'}</span></div>
+        <div className="info"><b className="num">{n('info')}</b><span>{n('info') === 1 ? 'observação sobre a matriz' : 'observações sobre a matriz'}</span></div>
+        <div><b className="num">{abertos}</b><span>{abertos === 1 ? 'lembrete aberto' : 'lembretes abertos'}</span></div>
       </div>
 
       <div className="cartao">
@@ -367,14 +379,14 @@ export function PendenciasView({ proj, sem, problemas, mudarSem, irPara, irDocen
       {grupos.map(([tipo, ps]) => (
         <div className="cartao grupo" key={tipo}>
           <h3>{tipo} <span className={`badge ${ps[0].nivel === 'erro' ? 'err' : ps[0].nivel === 'aviso' ? 'warn' : ''}`}>{ps.length}</span></h3>
-          {ps.map(p => (
+          {linhas(tipo, ps).map(p => (
             <div className="prob" key={p.id}>
               <span className={`sev ${p.nivel}`} />
               <div className="tx">{p.texto}{p.detalhe && <small>{p.detalhe}</small>}</div>
               <div className="ac">
                 {p.turmaId && <button className="btn sm" onClick={() => irPara(p.turmaId!, p.aulaIds?.[0])}>Ver na grade</button>}
                 {!p.turmaId && p.docenteId && <button className="btn sm" onClick={irDocentes}>Ver docentes</button>}
-                <button className="btn sm ghost" title="Marcar como ciente e esconder" onClick={() => mudarSem(s => { s.ignorados = [...(s.ignorados ?? []), p.id] })}>Ciente</button>
+                <button className="btn sm ghost" title="Marcar como ciente e esconder" onClick={() => mudarSem(s => { s.ignorados = [...(s.ignorados ?? []), ...p.ids] })}>Ciente</button>
               </div>
             </div>
           ))}
