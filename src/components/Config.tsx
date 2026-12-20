@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import type { ComponenteMatriz, Matriz, Projeto, Semestre } from '../lib/types'
+import { useRef, useState } from 'react'
+import type { Avisar, ComponenteMatriz, Matriz, Projeto, Semestre } from '../lib/types'
 import { corTurma, criarSemestre, habil, PALETA_TURMAS, periodoDaTurma, rotuloParaAnoPeriodo, rotuloTurma, uid } from '../lib/model'
 import { baixar } from '../lib/storage'
 import { ehPdf, lerMatrizSigaaPdf, type MatrizSigaa } from '../lib/sigaa'
 import { Campo, Modal } from './ui'
+import { Icone } from './Icones'
 
 type Mudar = (fn: (p: Projeto) => void) => void
 type MudarSem = (fn: (s: Semestre, p: Projeto) => void) => void
@@ -63,142 +64,227 @@ export function resumoImportacao(r: { componentes: ComponenteMatriz[]; sigaa?: M
   return msg
 }
 
-export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir, salvarComo, sair }: {
-  proj: Projeto; sem: Semestre; mudar: Mudar; mudarSem: MudarSem; setSemId: (id: string) => void; avisar: (m: string) => void
-  abrir: () => void; salvarComo: () => void; sair: () => void
+const minutos = (hm: string) => { const [h, m] = hm.split(':').map(Number); return (h || 0) * 60 + (m || 0) }
+const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+
+/** Régua do dia: as aulas de cada turno numa linha do tempo; arraste as bordas para mudar início e fim */
+function ReguaHorarios({ proj, sem, mudar }: { proj: Projeto; sem: Semestre; mudar: Mudar }) {
+  const c = proj.config
+  const ref = useRef<HTMLDivElement>(null)
+  const [sel, setSel] = useState<{ ti: number; si: number } | null>(null)
+  const [arr, setArr] = useState<{ ti: number; si: number; lado: 'ini' | 'fim'; min: number } | null>(null)
+  const todos = c.turnos.flatMap(t => t.slots)
+  const h0 = Math.max(0, Math.floor(Math.min(7 * 60, ...todos.map(s => minutos(s.inicio))) / 60))
+  const h1 = Math.min(24, Math.ceil(Math.max(23 * 60, ...todos.map(s => minutos(s.fim))) / 60))
+  const span = (h1 - h0) * 60
+  const pos = (min: number) => `${((min - h0 * 60) / span) * 100}%`
+  const valor = (ti: number, si: number, lado: 'ini' | 'fim') => {
+    if (arr && arr.ti === ti && arr.si === si && arr.lado === lado) return arr.min
+    const s = c.turnos[ti].slots[si]
+    return minutos(lado === 'ini' ? s.inicio : s.fim)
+  }
+  const iniciar = (e: React.PointerEvent, ti: number, si: number, lado: 'ini' | 'fim') => {
+    e.preventDefault(); e.stopPropagation()
+    setSel({ ti, si })
+    const r = ref.current!.getBoundingClientRect()
+    const s0 = c.turnos[ti].slots[si]
+    const calc = (x: number) => {
+      let m = Math.round((((x - r.left) / r.width) * span + h0 * 60) / 5) * 5
+      if (lado === 'ini') m = Math.min(m, minutos(s0.fim) - 10)
+      else m = Math.max(m, minutos(s0.inicio) + 10)
+      return Math.max(h0 * 60, Math.min(h1 * 60, m))
+    }
+    let ultimo = minutos(lado === 'ini' ? s0.inicio : s0.fim)
+    const original = ultimo
+    setArr({ ti, si, lado, min: ultimo })
+    const mover = (ev: PointerEvent) => { ultimo = calc(ev.clientX); setArr({ ti, si, lado, min: ultimo }) }
+    const soltar = () => {
+      window.removeEventListener('pointermove', mover); window.removeEventListener('pointerup', soltar)
+      setArr(null)
+      if (ultimo !== original) mudar(p => { const s = p.config.turnos[ti].slots[si]; if (lado === 'ini') s.inicio = hhmm(ultimo); else s.fim = hhmm(ultimo) })
+    }
+    window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar)
+  }
+  const slotSel = sel && c.turnos[sel.ti]?.slots[sel.si]
+  const usos = slotSel ? sem.aulas.filter(a => a.horarios.some(h => h.endsWith('-' + slotSel.id))) : []
+  const ultimoDoTurno = sel ? sel.si === c.turnos[sel.ti].slots.length - 1 : false
+
+  return (
+    <section className="bloco cfg-horarios">
+      <header><div><h3>Horários das aulas</h3><p className="muted">Arraste as bordas de uma aula na régua, ou clique nela e digite. Remover a última aula de um turno não apaga horários já marcados.</p></div></header>
+      <div className="regua-dia">
+        <div className="rd-area" ref={ref}>
+          {Array.from({ length: h1 - h0 + 1 }, (_, i) => <span key={i} className="rd-hora" style={{ left: pos((h0 + i) * 60) }}><i />{String(h0 + i).padStart(2, '0')}h</span>)}
+          {c.turnos.map((tn, ti) => {
+            const ini = tn.slots.length ? valor(ti, 0, 'ini') : null
+            const fimUlt = tn.slots.length ? valor(ti, tn.slots.length - 1, 'fim') : null
+            return (
+              <div key={tn.id}>
+                {ini !== null && <span className="rd-turno" style={{ left: pos(ini) }}>{tn.nome}</span>}
+                {tn.slots.map((s, si) => {
+                  const a = valor(ti, si, 'ini'), b = valor(ti, si, 'fim')
+                  const on = sel?.ti === ti && sel?.si === si
+                  return (
+                    <div key={s.id} className={`rd-slot ${on ? 'sel' : ''}`} style={{ left: pos(a), width: `calc(${pos(b)} - ${pos(a)} - 2px)` }}
+                      role="button" tabIndex={0} aria-label={`${s.id}, ${hhmm(a)} a ${hhmm(b)}`} aria-pressed={on}
+                      onClick={() => setSel(on ? null : { ti, si })} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(on ? null : { ti, si }) } }}>
+                      <i className="rd-borda ini" onPointerDown={e => iniciar(e, ti, si, 'ini')} title="Arraste para mudar o início" />
+                      <span>{s.id}</span>
+                      <i className="rd-borda fim" onPointerDown={e => iniciar(e, ti, si, 'fim')} title="Arraste para mudar o fim" />
+                      {arr && arr.ti === ti && arr.si === si && <b className="rd-dica">{hhmm(arr.min)}</b>}
+                    </div>
+                  )
+                })}
+                <button className="rd-mais" style={{ left: `calc(${pos(fimUlt ?? h0 * 60 + 60)} + 4px)` }} title={`Adicionar aula no fim do turno ${tn.nome.toLowerCase()}`} aria-label={`Adicionar aula: ${tn.nome}`}
+                  onClick={() => { mudar(p => { const t = p.config.turnos[ti]; const last = t.slots[t.slots.length - 1]; const ini2 = last ? minutos(last.fim) : h0 * 60; const dur = last ? minutos(last.fim) - minutos(last.inicio) : 50; t.slots.push({ id: `${t.id}${t.slots.length + 1}`, inicio: hhmm(ini2), fim: hhmm(Math.min(24 * 60 - 1, ini2 + dur)) }) }); setSel({ ti, si: tn.slots.length }) }}>+</button>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+      {slotSel && sel ? (
+        <div className="rd-editor">
+          <b>{slotSel.id} · {c.turnos[sel.ti].nome}</b>
+          <input className="inp mono" aria-label={`Início ${slotSel.id}`} value={slotSel.inicio} onChange={e => mudar(p => { p.config.turnos[sel.ti].slots[sel.si].inicio = e.target.value })} />
+          <input className="inp mono" aria-label={`Fim ${slotSel.id}`} value={slotSel.fim} onChange={e => mudar(p => { p.config.turnos[sel.ti].slots[sel.si].fim = e.target.value })} />
+          <span className="muted">{minutos(slotSel.fim) - minutos(slotSel.inicio)} min · {usos.length ? `usada por ${usos.length} componente${usos.length > 1 ? 's' : ''} (${usos.slice(0, 3).map(a => a.codigo).join(', ')}${usos.length > 3 ? '…' : ''})` : 'nenhum componente usa'}</span>
+          {ultimoDoTurno
+            ? <button className="lnk err" onClick={() => { mudar(p => { p.config.turnos[sel.ti].slots.pop() }); setSel(null) }}>Remover aula</button>
+            : <span className="muted" title="Só a última aula de cada turno pode ser removida, para não trocar os horários já marcados">Só a última aula do turno pode ser removida</span>}
+        </div>
+      ) : <div className="rd-editor muted">Clique numa aula para editar o início e o fim.</div>}
+    </section>
+  )
+}
+
+export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir, salvarComo, salvarArquivo, sair }: {
+  proj: Projeto; sem: Semestre; mudar: Mudar; mudarSem: MudarSem; setSemId: (id: string) => void; avisar: Avisar
+  abrir: () => void; salvarComo: () => void; salvarArquivo?: () => void; sair: () => void
 }) {
   const c = proj.config
   const [novoSem, setNovoSem] = useState(false)
   const [matrizEd, setMatrizEd] = useState<Matriz | null>(null)
   const [confExcluirSem, setConfExcluirSem] = useState(false)
   const [confSair, setConfSair] = useState(false)
+  const [addTurma, setAddTurma] = useState(false)
   const [novaTurma, setNovaTurma] = useState({ ingresso: sem.ano, habilitacao: c.habilitacoes[0]?.id ?? '' })
+  const turmasUsando = (m: Matriz) => proj.semestres.some(s => s.turmas.some(t => t.habilitacao === m.habilitacao && t.ingresso >= m.ingressoDe && t.ingresso <= m.ingressoAte))
+  const novaMatriz = () => setMatrizEd({ id: uid('m'), habilitacao: c.habilitacoes[0]?.id ?? '', nome: '', ingressoDe: sem.ano, ingressoAte: 9999, componentes: [] })
+  const porAula = c.chPorAulaSemanal || 15
+  const minimo = c.chMinimaEnsino ?? 120
 
   return (
-    <div className="secao">
-      <div className="secao-topo"><div><h2>Configurações</h2><p>Tudo o que muda de um curso para outro fica aqui: horários, habilitações, matrizes e turmas.</p></div></div>
-      <div className="grid2">
-        <div className="cartao"><div className="cab"><h3>Curso</h3></div><div className="pad">
+    <div className="secao cfg-pag">
+      <ReguaHorarios proj={proj} sem={sem} mudar={mudar} />
+      <div className="cfg-cols">
+        <section className="bloco cfg-card">
+          <h3>Curso</h3>
           <Campo rotulo="Instituição"><input className="inp" id="cfg-inst" value={c.instituicao} onChange={e => mudar(p => { p.config.instituicao = e.target.value })} /></Campo>
-          <Campo rotulo="Departamento / unidade (cabeçalho dos documentos)"><input className="inp" id="cfg-unid" value={c.unidade ?? ''} placeholder="Ex.: Departamento de Ciências Exatas" onChange={e => mudar(p => { p.config.unidade = e.target.value })} /></Campo>
+          <Campo rotulo="Departamento (cabeçalho dos documentos)"><input className="inp" id="cfg-unid" value={c.unidade ?? ''} placeholder="Ex.: Departamento de Ciências Exatas" onChange={e => mudar(p => { p.config.unidade = e.target.value })} /></Campo>
           <div className="linha">
             <Campo rotulo="Curso"><input className="inp" id="cfg-curso" value={c.curso} onChange={e => mudar(p => { p.config.curso = e.target.value })} /></Campo>
-            <Campo rotulo="Sigla" style={{ flex: '0 0 110px' }}><input className="inp" id="cfg-sigla" value={c.sigla} onChange={e => mudar(p => { p.config.sigla = e.target.value })} /></Campo>
+            <Campo rotulo="Sigla" style={{ flex: '0 0 90px' }}><input className="inp" id="cfg-sigla" value={c.sigla} onChange={e => mudar(p => { p.config.sigla = e.target.value })} /></Campo>
           </div>
           <div className="linha">
-            <Campo rotulo="Número de semestres (níveis)"><input className="inp num" id="cfg-niveis" type="number" min={1} max={14} value={c.niveis} onChange={e => mudar(p => { p.config.niveis = +e.target.value })} /></Campo>
-            <Campo rotulo="Horas de CH por aula semanal"><input className="inp num" id="cfg-chaula" type="number" min={1} value={c.chPorAulaSemanal} onChange={e => mudar(p => { p.config.chPorAulaSemanal = +e.target.value })} /></Campo>
+            <Campo rotulo="Semestres"><input className="inp num" id="cfg-niveis" type="number" min={1} max={14} value={c.niveis} onChange={e => mudar(p => { p.config.niveis = +e.target.value })} /></Campo>
+            <Campo rotulo="h por aula semanal"><input className="inp num" id="cfg-chaula" type="number" min={1} value={c.chPorAulaSemanal} onChange={e => mudar(p => { p.config.chPorAulaSemanal = +e.target.value })} /></Campo>
+            <Campo rotulo="CH mínima de ensino"><input className="inp num" id="cfg-chmin" type="number" min={0} step={15} value={minimo} onChange={e => mudar(p => { p.config.chMinimaEnsino = +e.target.value })} /></Campo>
           </div>
-          <Campo rotulo="CH mínima de ensino por docente no semestre (graduação + pós)"><input className="inp num" id="cfg-chmin" type="number" min={0} step={15} value={c.chMinimaEnsino ?? 120} onChange={e => mudar(p => { p.config.chMinimaEnsino = +e.target.value })} /></Campo>
-          <small className="muted">Com 15 h por aula semanal, 60h = 4 h/a por semana e o mínimo de 120h = 8 h/a por semana. Docentes com função registrada (coordenação etc.) não são cobrados pelo mínimo.</small>
-          <div className="campo"><span>Habilitações</span>
-            {c.habilitacoes.map((h, i) => (
-              <div className="linha" key={i}>
-                <input className="inp mono" style={{ width: 90 }} aria-label="Código" value={h.id} disabled />
-                <input className="inp" style={{ flex: 1 }} aria-label="Nome" value={h.nome} onChange={e => mudar(p => { p.config.habilitacoes[i].nome = e.target.value })} />
-                <input className="inp" style={{ width: 80 }} aria-label="Abreviação" value={h.abrev} onChange={e => mudar(p => { p.config.habilitacoes[i].abrev = e.target.value })} />
-                <input className="inp" style={{ flex: '1 1 100%' }} aria-label={`Coordenador(a) de ${h.nome}`} placeholder={`Coordenador(a) de ${h.nome}`} value={h.coordenador ?? ''} onChange={e => mudar(p => { p.config.habilitacoes[i].coordenador = e.target.value })} />
-              </div>
-            ))}
-            <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => mudar(p => { const n = p.config.habilitacoes.length + 1; p.config.habilitacoes.push({ id: `H${n}`, nome: 'Nova habilitação', abrev: `H${n}` }) })}>+ Habilitação</button>
-          </div>
-        </div></div>
-
-        <div className="cartao"><div className="cab"><h3>Horários das aulas</h3></div><div className="pad">
-          {c.turnos.map((tn, ti) => (
-            <div key={tn.id} className="campo"><span>{tn.nome}</span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {tn.slots.map((s, si) => (
-                  <span key={s.id} style={{ display: 'inline-flex', gap: 2, alignItems: 'center', border: '1px solid var(--line)', borderRadius: 6, padding: 2 }}>
-                    <input className="inp mono" style={{ width: 62, padding: '3px 4px' }} aria-label={`Início ${s.id}`} value={s.inicio} onChange={e => mudar(p => { p.config.turnos[ti].slots[si].inicio = e.target.value })} />
-                    <input className="inp mono" style={{ width: 62, padding: '3px 4px' }} aria-label={`Fim ${s.id}`} value={s.fim} onChange={e => mudar(p => { p.config.turnos[ti].slots[si].fim = e.target.value })} />
-                  </span>
-                ))}
-                <button className="btn sm ghost" onClick={() => mudar(p => { const t = p.config.turnos[ti]; const last = t.slots[t.slots.length - 1]; t.slots.push({ id: `${t.id}${t.slots.length + 1}`, inicio: last?.fim ?? '00:00', fim: last?.fim ?? '00:00' }) })}>+ aula</button>
-                {tn.slots.length > 0 && <button className="btn sm ghost" onClick={() => mudar(p => { p.config.turnos[ti].slots.pop() })}>− aula</button>}
+          <small className="muted">Com {porAula} h por aula semanal, 60h = {Math.round(60 / porAula)} h/a por semana e o mínimo de {minimo}h = {Math.round(minimo / porAula)} h/a. A redução PAID dispensa o mínimo.</small>
+          <div className="cfg-rot">Habilitações</div>
+          {c.habilitacoes.map((h, i) => (
+            <div className="cfg-hab" key={i}>
+              <input className="inp hab-ab" aria-label={`Abreviação de ${h.nome}`} title="Abreviação" value={h.abrev} onChange={e => mudar(p => { p.config.habilitacoes[i].abrev = e.target.value })} />
+              <div>
+                <input className="inp hab-nome" aria-label="Nome da habilitação" value={h.nome} onChange={e => mudar(p => { p.config.habilitacoes[i].nome = e.target.value })} />
+                <input className={`inp ${h.coordenador ? '' : 'warn'}`} aria-label={`Coordenador(a) de ${h.nome}`} placeholder={`Coordenador(a) da ${h.nome}`} value={h.coordenador ?? ''} onChange={e => mudar(p => { p.config.habilitacoes[i].coordenador = e.target.value })} />
               </div>
             </div>
           ))}
-          <small className="muted">Remover uma aula do fim do turno não apaga horários já marcados nela; eles só deixam de aparecer.</small>
-        </div></div>
-      </div>
+          {c.habilitacoes.filter(h => !h.coordenador).map(h => <div key={h.id} className="aviso-box">Sem coordenador da {h.nome}, o Quadro do Departamento sai com a assinatura em branco.</div>)}
+          <button className="lnk" onClick={() => mudar(p => { const n = p.config.habilitacoes.length + 1; p.config.habilitacoes.push({ id: `H${n}`, nome: 'Nova habilitação', abrev: `H${n}` }) })}>+ Habilitação</button>
+        </section>
 
-      <div className="cartao">
-        <div className="cab"><h3>Quadro de ofertas para o Departamento</h3></div>
-        <div className="pad">
-          <div className="grid2">
-            <Campo rotulo="Cabeçalho (uma linha por linha)"><textarea className="inp" id="cfg-qd-cab" rows={5} value={c.quadroDepartamento?.cabecalho ?? ''} onChange={e => mudar(p => { p.config.quadroDepartamento = { cabecalho: e.target.value, orientacoes: p.config.quadroDepartamento?.orientacoes ?? '' } })} /></Campo>
-            <Campo rotulo="Orientações impressas no fim (uma por linha; a numeração é automática)"><textarea className="inp" id="cfg-qd-ori" rows={5} value={c.quadroDepartamento?.orientacoes ?? ''} onChange={e => mudar(p => { p.config.quadroDepartamento = { cabecalho: p.config.quadroDepartamento?.cabecalho ?? '', orientacoes: e.target.value } })} /></Campo>
+        <section className="bloco cfg-card">
+          <h3>Turmas de {sem.rotulo}</h3>
+          <p className="muted">A cor vale para todas as turmas do mesmo ano de ingresso.</p>
+          <label className="cfg-sit"><span>Situação</span><select className="inp" value={sem.status} onChange={e => mudarSem(s => { s.status = e.target.value })}>
+            {['Em elaboração', 'Prévia enviada', 'Aprovada pelo colegiado', 'Em andamento', 'Encerrada'].map(x => <option key={x}>{x}</option>)}
+          </select></label>
+          <div className="cfg-turmas">
+            {sem.turmas.length === 0 && <p className="muted">Nenhuma turma. Adicione abaixo.</p>}
+            {[...sem.turmas].sort((a, b) => b.ingresso - a.ingresso || a.habilitacao.localeCompare(b.habilitacao)).map(t => {
+              const usada = sem.aulas.some(a => a.turmas.includes(t.id))
+              return (
+                <div key={t.id} className="cfg-turma">
+                  <select className="cor-sel" aria-label={`Cor da turma ${t.id}`} title="Cor dos quadros das turmas deste ano de ingresso" value={corTurma(c, t).forte.toUpperCase()}
+                    style={{ background: corTurma(c, t).forte }}
+                    onChange={e => mudarSem(s => { s.turmas.filter(x => x.ingresso === t.ingresso).forEach(x => { x.cor = e.target.value }) })}>
+                    {PALETA_TURMAS.map(([f]) => <option key={f} value={f} style={{ background: f, color: '#fff' }}>■ {f}</option>)}
+                  </select>
+                  <b>{rotuloTurma(c, sem, t, true)} · {periodoDaTurma(sem, t)}º</b>
+                  <input className="inp" aria-label={`Observação da turma ${t.id}`} placeholder="Observação abaixo da grade" value={t.nota} onChange={e => mudarSem(s => { s.turmas.find(x => x.id === t.id)!.nota = e.target.value })} />
+                  <button className="btn ghost sm" aria-label="Remover turma" disabled={usada} title={usada ? 'A turma tem componentes' : 'Remover turma'} onClick={() => mudarSem(s => { s.turmas = s.turmas.filter(x => x.id !== t.id) })}>✕</button>
+                </div>
+              )
+            })}
           </div>
-          <small className="muted">Componentes de turma conjunta Lic. + Bach. aparecem uma vez, na habilitação cuja matriz tem o código.</small>
-        </div>
-      </div>
+          {addTurma && (
+            <div className="linha cfg-nova-turma">
+              <Campo rotulo="Ano de ingresso" style={{ flex: '0 0 110px' }}><input className="inp num" type="number" value={novaTurma.ingresso} onChange={e => setNovaTurma({ ...novaTurma, ingresso: +e.target.value })} /></Campo>
+              <Campo rotulo="Habilitação"><select className="inp" value={novaTurma.habilitacao} onChange={e => setNovaTurma({ ...novaTurma, habilitacao: e.target.value })}>{c.habilitacoes.map(h => <option key={h.id} value={h.id}>{h.nome}</option>)}</select></Campo>
+              <button className="btn" disabled={sem.turmas.some(t => t.id === `${novaTurma.ingresso}-${novaTurma.habilitacao}`)} onClick={() => { mudarSem(s => { s.turmas.push({ id: `${novaTurma.ingresso}-${novaTurma.habilitacao}`, ingresso: novaTurma.ingresso, habilitacao: novaTurma.habilitacao, nota: '' }) }); setAddTurma(false) }}>Adicionar</button>
+            </div>
+          )}
+          <div className="cfg-bts">
+            <button className="btn" aria-expanded={addTurma} onClick={() => setAddTurma(!addTurma)}><Icone nome="mais" />Turma</button>
+            <button className="btn pri" onClick={() => setNovoSem(true)}><Icone nome="grade" />Novo semestre</button>
+          </div>
+          {proj.semestres.length > 1 && (confExcluirSem
+            ? <div className="confirma-barra perigo"><span>Excluir {sem.rotulo} com {sem.aulas.length} componentes e {sem.versoes.length} versões? Dá para desfazer logo em seguida.</span><div><button className="btn sm danger" onClick={() => { const resto = proj.semestres.filter(s => s.id !== sem.id); mudar(p => { p.semestres = p.semestres.filter(s => s.id !== sem.id) }); setSemId(resto[resto.length - 1].id); setConfExcluirSem(false); avisar(`Semestre ${sem.rotulo} excluído. Use Desfazer (Ctrl+Z) se precisar.`) }}>Excluir</button><button className="btn sm" onClick={() => setConfExcluirSem(false)}>Não</button></div></div>
+            : <button className="lnk err" onClick={() => setConfExcluirSem(true)}>Excluir o semestre {sem.rotulo}</button>)}
+        </section>
 
-      <div className="cartao">
-        <div className="cab"><h3>Matrizes curriculares</h3>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <button className="btn sm ghost" onClick={baixarModelo}>Baixar modelo .csv</button>
-            <button className="btn sm pri" onClick={() => setMatrizEd({ id: uid('m'), habilitacao: c.habilitacoes[0]?.id ?? '', nome: '', ingressoDe: sem.ano, ingressoAte: 9999, componentes: [] })}>+ Matriz</button>
-          </div>
-        </div>
-        <div className="scroll-x"><table className="tab">
-          <thead><tr><th>Matriz</th><th>Habilitação</th><th>Turmas que usam</th><th className="r">Componentes</th><th></th></tr></thead>
-          <tbody>{c.matrizes.map(m => (
-            <tr key={m.id}><td style={{ fontWeight: 600 }}>{m.nome}</td><td>{habil(c, m.habilitacao).nome}</td>
-              <td className="num">ingresso {m.ingressoDe}{m.ingressoAte >= 9999 ? ' em diante' : `–${m.ingressoAte}`}</td>
-              <td className="r num">{m.componentes.length}</td>
-              <td className="r"><button className="btn sm ghost" onClick={() => setMatrizEd(structuredClone(m))}>Editar</button></td></tr>
-          ))}</tbody>
-        </table></div>
-      </div>
-
-      <div className="grid2">
-        <div className="cartao"><div className="cab"><h3>Semestre {sem.rotulo}</h3></div><div className="pad">
-          <div className="linha">
-            <Campo rotulo="Situação"><select className="inp" value={sem.status} onChange={e => mudarSem(s => { s.status = e.target.value })}>
-              {['Em elaboração', 'Prévia enviada', 'Aprovada pelo colegiado', 'Em andamento', 'Encerrada'].map(x => <option key={x}>{x}</option>)}
-            </select></Campo>
-          </div>
-          <div className="campo"><span>Turmas do semestre</span>
-            {[...sem.turmas].sort((a, b) => b.ingresso - a.ingresso).map(t => (
-              <div key={t.id} style={{ display: 'grid', gridTemplateColumns: '150px auto 1fr auto', gap: 6, alignItems: 'center' }}>
-                <span style={{ fontWeight: 600, fontSize: 13 }}>{rotuloTurma(c, sem, t, true)} <span className="muted">· {periodoDaTurma(sem, t)}º</span></span>
-                <select className="inp" aria-label={`Cor do quadro da turma ${t.id}`} title="Cor dos quadros das turmas deste ano de ingresso" value={corTurma(c, t).forte.toUpperCase()}
-                  style={{ width: 54, padding: '4px', background: corTurma(c, t).forte, color: '#fff' }}
-                  onChange={e => mudarSem(s => { s.turmas.filter(x => x.ingresso === t.ingresso).forEach(x => { x.cor = e.target.value }) })}>
-                  {PALETA_TURMAS.map(([f]) => <option key={f} value={f} style={{ background: f, color: '#fff' }}>■</option>)}
-                </select>
-                <input className="inp" aria-label={`Observação da turma ${t.id}`} placeholder="Observação impressa abaixo da grade (módulo livre etc.)" value={t.nota} onChange={e => mudarSem(s => { s.turmas.find(x => x.id === t.id)!.nota = e.target.value })} />
-                <button className="btn ghost sm" aria-label="Remover turma" disabled={sem.aulas.some(a => a.turmas.includes(t.id))} title={sem.aulas.some(a => a.turmas.includes(t.id)) ? 'A turma tem componentes' : 'Remover turma'} onClick={() => mudarSem(s => { s.turmas = s.turmas.filter(x => x.id !== t.id) })}>✕</button>
+        <div className="cfg-lado">
+          <section className="bloco cfg-card">
+            <div className="cfg-cab"><div><h3>Matrizes curriculares</h3><p className="muted">Escolhida pelo ano de ingresso da turma.</p></div><button className="btn sm pri" onClick={novaMatriz}>+ Matriz</button></div>
+            {c.matrizes.length === 0 && <p className="muted">Nenhuma matriz cadastrada.</p>}
+            {c.matrizes.map(m => (
+              <div key={m.id} className="lado-item">
+                <div><b>{m.nome || 'Sem nome'}</b><span className="muted">{habil(c, m.habilitacao).nome} · ingresso {m.ingressoDe}{m.ingressoAte >= 9999 ? ' em diante' : `–${m.ingressoAte}`} · {m.componentes.length} comp.</span></div>
+                <button className="lnk" onClick={() => setMatrizEd(structuredClone(m))}>Editar</button>
               </div>
             ))}
-            <div className="linha">
-              <Campo rotulo="Ano de ingresso" style={{ flex: '0 0 120px' }}><input className="inp num" type="number" value={novaTurma.ingresso} onChange={e => setNovaTurma({ ...novaTurma, ingresso: +e.target.value })} /></Campo>
-              <Campo rotulo="Habilitação"><select className="inp" value={novaTurma.habilitacao} onChange={e => setNovaTurma({ ...novaTurma, habilitacao: e.target.value })}>{c.habilitacoes.map(h => <option key={h.id} value={h.id}>{h.nome}</option>)}</select></Campo>
-              <button className="btn" disabled={sem.turmas.some(t => t.id === `${novaTurma.ingresso}-${novaTurma.habilitacao}`)} onClick={() => mudarSem(s => { s.turmas.push({ id: `${novaTurma.ingresso}-${novaTurma.habilitacao}`, ingresso: novaTurma.ingresso, habilitacao: novaTurma.habilitacao, nota: '' }) })}>Adicionar turma</button>
+            <div className="cfg-links"><button className="lnk" onClick={novaMatriz}>Importar do Sigaa ou de um .csv</button> · <button className="lnk" onClick={baixarModelo}>Baixar modelo</button></div>
+          </section>
+          <section className="bloco cfg-card">
+            <h3>Dados neste navegador</h3>
+            <p className="muted">Tudo é salvo aqui automaticamente. O .json é a cópia para levar a outro computador.</p>
+            <div className="cfg-bts">
+              <button className="btn" onClick={abrir}>Abrir outro arquivo…</button>
+              <button className="btn" onClick={salvarComo}>Salvar como…</button>
             </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
-            <button className="btn pri" onClick={() => setNovoSem(true)}>+ Novo semestre</button>
-            {proj.semestres.length > 1 && (confExcluirSem
-              ? <span className="confirma">Excluir {sem.rotulo} e todas as suas versões? <button className="btn sm danger" onClick={() => { const resto = proj.semestres.filter(s => s.id !== sem.id); mudar(p => { p.semestres = p.semestres.filter(s => s.id !== sem.id) }); setSemId(resto[resto.length - 1].id); setConfExcluirSem(false) }}>Excluir</button><button className="btn sm" onClick={() => setConfExcluirSem(false)}>Não</button></span>
-              : <button className="btn danger" onClick={() => setConfExcluirSem(true)}>Excluir semestre</button>)}
-          </div>
-        </div></div>
-
-        <div className="cartao"><div className="cab"><h3>Dados</h3></div><div className="pad">
-          <span className="muted">O app guarda tudo neste navegador automaticamente. Para levar a outro computador ou fazer cópia de segurança, salve o arquivo .json na pasta da secretaria.</span>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button className="btn" onClick={abrir}>Abrir outro arquivo…</button>
-            <button className="btn" onClick={salvarComo}>Salvar como…</button>
-          </div>
-          {confSair ? <span className="confirma">Isto apaga os dados deste navegador (o arquivo .json salvo não é afetado). <button className="btn sm danger" onClick={sair}>Apagar</button><button className="btn sm" onClick={() => setConfSair(false)}>Cancelar</button></span>
-            : <button className="btn danger" style={{ alignSelf: 'start' }} onClick={() => setConfSair(true)}>Fechar projeto e limpar este navegador</button>}
-        </div></div>
+            {confSair
+              ? <div className="confirma-barra perigo">
+                  <span>Isto apaga os dados deste navegador. O arquivo .json salvo não é afetado.</span>
+                  <div>{salvarArquivo && <button className="btn sm" onClick={salvarArquivo}>Salvar o .json antes</button>}<button className="btn sm danger" onClick={sair}>Apagar</button><button className="btn sm" onClick={() => setConfSair(false)}>Cancelar</button></div>
+                </div>
+              : <button className="btn perigo-btn" onClick={() => setConfSair(true)}><span>Fechar projeto e limpar este navegador</span><Icone nome="sair" /></button>}
+          </section>
+        </div>
       </div>
 
-      {novoSem && <NovoSemestre proj={proj} onFechar={() => setNovoSem(false)} onCriar={s => { mudar(p => { p.semestres.push(s); p.semestres.sort((a, b) => a.ano - b.ano || a.periodo - b.periodo) }); setSemId(s.id); setNovoSem(false); avisar(`Semestre ${s.rotulo} criado com ${s.aulas.length} componentes`) }} />}
-      {matrizEd && <MatrizModal proj={proj} matriz={matrizEd} onFechar={() => setMatrizEd(null)} avisar={avisar}
+      <section className="bloco cfg-card">
+        <h3>Quadro de ofertas para o Departamento</h3>
+        <div className="grid2">
+          <Campo rotulo="Cabeçalho (uma linha por linha)"><textarea className="inp" id="cfg-qd-cab" rows={5} value={c.quadroDepartamento?.cabecalho ?? ''} onChange={e => mudar(p => { p.config.quadroDepartamento = { cabecalho: e.target.value, orientacoes: p.config.quadroDepartamento?.orientacoes ?? '' } })} /></Campo>
+          <Campo rotulo="Orientações impressas no fim (uma por linha; a numeração é automática)"><textarea className="inp" id="cfg-qd-ori" rows={5} value={c.quadroDepartamento?.orientacoes ?? ''} onChange={e => mudar(p => { p.config.quadroDepartamento = { cabecalho: p.config.quadroDepartamento?.cabecalho ?? '', orientacoes: e.target.value } })} /></Campo>
+        </div>
+        <small className="muted">Componentes de turma conjunta Lic. + Bach. aparecem uma vez, na habilitação cuja matriz tem o código.</small>
+      </section>
+
+      {novoSem && <NovoSemestre proj={proj} onFechar={() => setNovoSem(false)} onCriar={s => { mudar(p => { p.semestres.push(s); p.semestres.sort((a, b) => a.ano - b.ano || a.periodo - b.periodo) }); setSemId(s.id); setNovoSem(false); avisar(`Semestre ${s.rotulo} criado com ${s.turmas.length} turmas e ${s.aulas.length} componentes`) }} />}
+      {matrizEd && <MatrizModal proj={proj} matriz={matrizEd} emUso={turmasUsando(matrizEd)} onFechar={() => setMatrizEd(null)} avisar={avisar}
         onSalvar={m => { mudar(p => { const i = p.config.matrizes.findIndex(x => x.id === m.id); if (i >= 0) p.config.matrizes[i] = m; else p.config.matrizes.push(m) }); setMatrizEd(null) }}
         onExcluir={id => { mudar(p => { p.config.matrizes = p.config.matrizes.filter(x => x.id !== id) }); setMatrizEd(null) }} />}
     </div>
@@ -212,28 +298,45 @@ function NovoSemestre({ proj, onFechar, onCriar }: { proj: Projeto; onFechar: ()
   const ap = rotuloParaAnoPeriodo(rot)
   const mesmoPeriodo = proj.semestres.filter(s => ap && s.periodo === ap.periodo && s.ano < ap.ano).sort((a, b) => b.ano - a.ano)
   const [base, setBase] = useState<string>('')
+  const [op, setOp] = useState({ turmas: true, componentes: true, horarios: true })
   const existe = ap && proj.semestres.some(s => s.id === `${ap.ano}-${ap.periodo}`)
   const baseEf = base || (mesmoPeriodo[0]?.id ?? 'vazio')
+  const baseSem = proj.semestres.find(s => s.id === baseEf)
+  const previa = ap && !existe ? criarSemestre(proj, rot, baseEf === 'vazio' ? null : baseEf, op) : null
+  const opcao = (k: keyof typeof op, tit: string, desc: string, off = false) => (
+    <label className={`ns-op ${op[k] && !off ? 'on' : ''} ${off ? 'off' : ''}`}>
+      <input type="checkbox" checked={op[k] && !off} disabled={off} onChange={e => setOp({ ...op, [k]: e.target.checked })} />
+      <span><b>{tit}</b><small>{desc}</small></span>
+    </label>
+  )
   return (
-    <Modal titulo="Novo semestre" onClose={onFechar} largura={560} rodape={<><span /><div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={onFechar}>Cancelar</button>
-      <button className="btn pri" disabled={!ap || !!existe} onClick={() => onCriar(criarSemestre(proj, rot, baseEf === 'vazio' ? null : baseEf))}>Criar</button></div></>}>
-      <Campo rotulo="Semestre (ano.período)"><input className="inp" id="ns-rot" value={rot} onChange={e => setRot(e.target.value)} placeholder="2027.2" /></Campo>
+    <Modal titulo="Novo semestre" onClose={onFechar} largura={600} rodape={<><span className="muted" style={{ fontSize: 13 }}>{previa ? `${previa.turmas.length} turmas · ${previa.aulas.length} componentes` : ''}</span><div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={onFechar}>Cancelar</button>
+      <button className="btn pri" disabled={!ap || !!existe} onClick={() => onCriar(criarSemestre(proj, rot, baseEf === 'vazio' ? null : baseEf, op))}>Criar {ap ? `${ap.ano}.${ap.periodo}` : ''}</button></div></>}>
+      <div className="linha">
+        <Campo rotulo="Semestre (ano.período)" style={{ flex: '0 0 160px' }}><input className="inp" id="ns-rot" value={rot} onChange={e => setRot(e.target.value)} placeholder="2027.2" /></Campo>
+        <Campo rotulo="Ponto de partida">
+          <select className="inp" value={baseEf} onChange={e => setBase(e.target.value)}>
+            {mesmoPeriodo.map(s => <option key={s.id} value={s.id}>Reaproveitar {s.rotulo}</option>)}
+            <option value="vazio">Começar vazio</option>
+          </select>
+        </Campo>
+      </div>
       {!ap && <small style={{ color: 'var(--err)' }}>Use o formato 2027.1 ou 2027.2.</small>}
       {existe && <small style={{ color: 'var(--err)' }}>Esse semestre já existe.</small>}
-      <Campo rotulo="Ponto de partida">
-        <select className="inp" value={baseEf} onChange={e => setBase(e.target.value)}>
-          {mesmoPeriodo.map(s => <option key={s.id} value={s.id}>Reaproveitar {s.rotulo} (mesmos componentes, horários e docentes, avançando as turmas)</option>)}
-          <option value="vazio">Começar vazio (só as turmas)</option>
-        </select>
-      </Campo>
-      <small className="muted">As turmas são criadas automaticamente para cada habilitação e período. Reaproveitar um semestre de mesmo período (ex.: 2026.2 → 2027.2) leva cada componente para a turma que estará naquele período.</small>
+      {baseSem ? <>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>As turmas avançam de período: cada componente de {baseSem.rotulo} vai para a turma que estará no mesmo período em {ap ? `${ap.ano}.${ap.periodo}` : 'o novo semestre'}.</p>
+        {opcao('turmas', 'Trazer turmas', `Observações e cores das ${baseSem.turmas.length} turmas de ${baseSem.rotulo}`)}
+        {opcao('componentes', 'Trazer componentes e docentes', `${baseSem.aulas.length} componentes, com os docentes alocados e a CH de cada um`)}
+        {opcao('horarios', 'Trazer horários', 'Os horários marcados na grade. Desmarque para montar a grade do zero', !op.componentes)}
+      </> : <small className="muted">As turmas são criadas automaticamente para cada habilitação e período. Para reaproveitar a oferta, é preciso um semestre de mesmo período (ex.: 2026.2 → 2027.2).</small>}
     </Modal>
   )
 }
 
-function MatrizModal({ proj, matriz, onSalvar, onExcluir, onFechar, avisar }: { proj: Projeto; matriz: Matriz; onSalvar: (m: Matriz) => void; onExcluir: (id: string) => void; onFechar: () => void; avisar: (m: string) => void }) {
+function MatrizModal({ proj, matriz, emUso, onSalvar, onExcluir, onFechar, avisar }: { proj: Projeto; matriz: Matriz; emUso: boolean; onSalvar: (m: Matriz) => void; onExcluir: (id: string) => void; onFechar: () => void; avisar: Avisar }) {
   const [m, setM] = useState(matriz)
   const [conf, setConf] = useState(false)
+  const [ajuda, setAjuda] = useState(!matriz.componentes.length)
   const existe = proj.config.matrizes.some(x => x.id === m.id)
   const importar = () => {
     const inp = document.createElement('input')
@@ -241,10 +344,10 @@ function MatrizModal({ proj, matriz, onSalvar, onExcluir, onFechar, avisar }: { 
     inp.onchange = async () => {
       const f = inp.files?.[0]; if (!f) return
       let r: Awaited<ReturnType<typeof lerArquivoMatriz>>
-      try { r = await lerArquivoMatriz(f) } catch (e) { return avisar('Não consegui ler o arquivo: ' + (e as Error).message) }
+      try { r = await lerArquivoMatriz(f) } catch (e) { return avisar('Não consegui ler o arquivo: ' + (e as Error).message, { erro: true }) }
       if (!r.componentes.length) return avisar(ehPdf(f)
         ? 'Nenhum componente reconhecido no PDF. Use o PDF da estrutura curricular do Sigaa (Portal do Coordenador → Estrutura curricular → imprimir → salvar como PDF).'
-        : 'Nenhum componente reconhecido. Confira se o arquivo segue o modelo (baixe o modelo para comparar).')
+        : 'Nenhum componente reconhecido. Confira se o arquivo segue o modelo (baixe o modelo para comparar).', { erro: true })
       const sg = r.sigaa
       const hab = sg?.habilitacao && proj.config.habilitacoes.find(h => h.nome.toLowerCase() === sg.habilitacao!.toLowerCase())
       setM({
@@ -253,59 +356,81 @@ function MatrizModal({ proj, matriz, onSalvar, onExcluir, onFechar, avisar }: { 
         habilitacao: !existe && hab ? hab.id : m.habilitacao,
         ingressoDe: !existe && sg?.vigor ? sg.vigor.ano : m.ingressoDe,
       })
+      setAjuda(false)
       avisar(resumoImportacao(r))
     }
     inp.click()
   }
   const exportar = () => baixar(new Blob(['﻿nivel;codigo;nome;ch;natureza\n' + m.componentes.map(x => [x.nivel, x.codigo, x.nome, x.ch, x.natureza].join(';')).join('\n')], { type: 'text/csv' }), `matriz-${m.id}.csv`)
+  const alterar = (i: number, x: Partial<ComponenteMatriz>) => { const l = [...m.componentes]; l[i] = { ...l[i], ...x }; setM({ ...m, componentes: l }) }
+  const niveis = [...new Set(m.componentes.map(x => x.nivel))].sort((a, b) => (a || 99) - (b || 99))
+  const chNivel = (nv: number) => m.componentes.filter(x => x.nivel === nv).reduce((t, x) => t + (+x.ch || 0), 0)
+  const maxCh = Math.max(1, ...niveis.filter(Boolean).map(chNivel))
+  const total = m.componentes.reduce((t, x) => t + (+x.ch || 0), 0)
+  const codigos = m.componentes.reduce((mp, x) => mp.set(x.codigo, [...(mp.get(x.codigo) ?? []), x.nivel]), new Map<string, number[]>())
+  const duplicados = [...codigos].filter(([k, v]) => k && v.length > 1)
+  const semCh = m.componentes.filter(x => !x.ch).length
+  const turmas = proj.semestres.flatMap(s => s.turmas).filter(t => t.habilitacao === m.habilitacao && t.ingresso >= m.ingressoDe && t.ingresso <= m.ingressoAte)
+  const ingressos = [...new Set(turmas.map(t => t.ingresso))].sort()
   return (
-    <Modal titulo={existe ? 'Editar matriz' : 'Nova matriz'} onClose={onFechar} largura={860} rodape={<>
-      <div>{existe && (conf ? <span className="confirma">Excluir a matriz? <button className="btn sm danger" onClick={() => onExcluir(m.id)}>Excluir</button></span> : <button className="btn danger" onClick={() => setConf(true)}>Excluir</button>)}</div>
-      <div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" disabled={!m.nome.trim()} onClick={() => onSalvar(m)}>Salvar</button></div>
-    </>}>
-      <div className="linha">
+    <Modal titulo={existe ? `Editar matriz · ${matriz.nome}` : 'Nova matriz'} onClose={onFechar} largura={1180}
+      extra={<span className="muted modal-sub">{ingressos.length ? `Usada pelas turmas de ingresso ${ingressos[0]}${ingressos.length > 1 ? ` a ${ingressos[ingressos.length - 1]}` : ''} · ` : ''}{m.componentes.length} componentes · {total.toLocaleString('pt-BR')}h</span>}
+      rodape={<>
+        <div className="confirma-pe">{existe && (emUso ? <><button className="btn ghost danger" disabled>Excluir matriz</button><span className="muted">Não pode ser excluída enquanto houver turmas usando</span></>
+          : conf ? <span className="confirma">Excluir a matriz {m.nome}? <button className="btn sm danger" onClick={() => onExcluir(m.id)}>Excluir</button><button className="btn sm" onClick={() => setConf(false)}>Não</button></span> : <button className="btn ghost danger" onClick={() => setConf(true)}>Excluir matriz</button>)}</div>
+        <div style={{ display: 'flex', gap: 8 }}><button className="btn" onClick={onFechar}>Cancelar</button><button className="btn pri" disabled={!m.nome.trim()} onClick={() => onSalvar(m)}>Salvar matriz</button></div>
+      </>}>
+      <div className="mz-topo">
         <Campo rotulo="Nome"><input className="inp" id="mz-nome" value={m.nome} onChange={e => setM({ ...m, nome: e.target.value })} placeholder="Licenciatura – currículo 2025" /></Campo>
-        <Campo rotulo="Habilitação" style={{ flex: '0 0 170px' }}><select className="inp" value={m.habilitacao} onChange={e => setM({ ...m, habilitacao: e.target.value })}>{proj.config.habilitacoes.map(h => <option key={h.id} value={h.id}>{h.nome}</option>)}</select></Campo>
-      </div>
-      <div className="linha">
-        <Campo rotulo="Vale para turmas com ingresso de" style={{ flex: '0 0 200px' }}><input className="inp num" type="number" value={m.ingressoDe} onChange={e => setM({ ...m, ingressoDe: +e.target.value })} /></Campo>
-        <Campo rotulo="até (9999 = em diante)" style={{ flex: '0 0 200px' }}><input className="inp num" type="number" value={m.ingressoAte} onChange={e => setM({ ...m, ingressoAte: +e.target.value })} /></Campo>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button className="btn" onClick={importar} title="Planilha no modelo do app ou o PDF da estrutura curricular do Sigaa">Importar .csv ou PDF do Sigaa</button><button className="btn ghost" onClick={baixarModelo}>Baixar modelo</button>{m.componentes.length > 0 && <button className="btn ghost" onClick={exportar}>Exportar .csv</button>}</div>
-      </div>
-      <details style={{ fontSize: 13 }}>
-        <summary className="muted" style={{ cursor: 'pointer' }}>De onde tirar a matriz (PDF do Sigaa ou .csv)</summary>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
-          <span className="muted"><b>PDF do Sigaa:</b> no Portal do Coordenador, abra a estrutura curricular, mande imprimir e escolha “Salvar como PDF”. O app lê códigos, nomes, CH, níveis e optativos, preenche o nome, a habilitação e o ano de vigor e confere a soma da CH com o total do documento. O PDF é lido no próprio navegador.</span>
-          <span className="muted">Uma linha por componente, com estas 5 colunas, nesta ordem, separadas por ponto e vírgula. Pode montar no Excel e salvar como “CSV (separado por vírgulas)”.</span>
-          <div className="scroll-x"><table className="tab" style={{ fontSize: 13 }}>
-            <thead><tr><th>Coluna</th><th>O que vai nela</th><th>Exemplo</th></tr></thead>
-            <tbody>
-              <tr><td className="mono">nivel</td><td>Semestre/nível na matriz. Use 0 para optativas sem nível.</td><td className="mono">1</td></tr>
-              <tr><td className="mono">codigo</td><td>Código do componente no Sigaa.</td><td className="mono">ABC0101</td></tr>
-              <tr><td className="mono">nome</td><td>Nome do componente.</td><td className="mono">Introdução ao Curso</td></tr>
-              <tr><td className="mono">ch</td><td>Carga horária total, só o número (60 ou 60h).</td><td className="mono">60</td></tr>
-              <tr><td className="mono">natureza</td><td>obrigatoria ou optativa.</td><td className="mono">obrigatoria</td></tr>
-            </tbody>
-          </table></div>
-          <span className="muted">A primeira linha (cabeçalho) é opcional. Também aceita vírgula ou tabulação como separador e arquivos salvos pelo Excel com acentos. Importar substitui os componentes desta matriz.</span>
+        <Campo rotulo="Habilitação"><select className="inp" value={m.habilitacao} onChange={e => setM({ ...m, habilitacao: e.target.value })}>{proj.config.habilitacoes.map(h => <option key={h.id} value={h.id}>{h.nome}</option>)}</select></Campo>
+        <Campo rotulo="Ingresso de"><input className="inp num" type="number" value={m.ingressoDe} onChange={e => setM({ ...m, ingressoDe: +e.target.value })} /></Campo>
+        <Campo rotulo="até"><input className="inp num" type="number" placeholder="em diante" value={m.ingressoAte >= 9999 ? '' : m.ingressoAte} onChange={e => setM({ ...m, ingressoAte: e.target.value ? +e.target.value : 9999 })} title="Em branco = em diante" /></Campo>
+        <div className="mz-bts">
+          <button className="btn pri" onClick={importar} title="Planilha no modelo do app ou o PDF da estrutura curricular do Sigaa"><Icone nome="exportar" />Importar .csv ou PDF</button>
+          <button className="btn" onClick={baixarModelo}><Icone nome="instalar" />Modelo</button>
+          {m.componentes.length > 0 && <button className="btn" onClick={exportar}><Icone nome="exportar" />Exportar .csv</button>}
         </div>
-      </details>
-      <div className="scroll-x" style={{ maxHeight: 380, border: '1px solid var(--line)', borderRadius: 6 }}>
-        <table className="tab">
-          <thead><tr><th>Nível</th><th>Código</th><th>Nome</th><th className="r">CH</th><th>Natureza</th><th></th></tr></thead>
-          <tbody>{m.componentes.map((x, i) => (
-            <tr key={i}>
-              <td><input className="inp num" style={{ width: 56 }} type="number" aria-label="Nível" value={x.nivel} onChange={e => { const l = [...m.componentes]; l[i] = { ...x, nivel: +e.target.value }; setM({ ...m, componentes: l }) }} /></td>
-              <td><input className="inp mono" style={{ width: 100 }} aria-label="Código" value={x.codigo} onChange={e => { const l = [...m.componentes]; l[i] = { ...x, codigo: e.target.value.toUpperCase() }; setM({ ...m, componentes: l }) }} /></td>
-              <td><input className="inp" aria-label="Nome" value={x.nome} onChange={e => { const l = [...m.componentes]; l[i] = { ...x, nome: e.target.value }; setM({ ...m, componentes: l }) }} /></td>
-              <td className="r"><input className="inp num" style={{ width: 64 }} type="number" aria-label="CH" value={x.ch} onChange={e => { const l = [...m.componentes]; l[i] = { ...x, ch: +e.target.value }; setM({ ...m, componentes: l }) }} /></td>
-              <td><select className="inp" aria-label="Natureza" value={x.natureza} onChange={e => { const l = [...m.componentes]; l[i] = { ...x, natureza: e.target.value as ComponenteMatriz['natureza'] }; setM({ ...m, componentes: l }) }}><option value="obrigatoria">Obrigatória</option><option value="optativa">Optativa</option></select></td>
-              <td><button className="btn ghost sm" aria-label="Remover" onClick={() => setM({ ...m, componentes: m.componentes.filter((_, j) => j !== i) })}>✕</button></td>
-            </tr>
-          ))}</tbody>
-        </table>
       </div>
-      <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setM({ ...m, componentes: [...m.componentes, { nivel: 1, codigo: '', nome: '', ch: 60, natureza: 'obrigatoria' }] })}>+ Componente</button>
+      <div className="mz-corpo">
+        <div className="mz-tabela">
+          <div className="mz-lin cab"><span>Nível</span><span>Código</span><span>Nome</span><span>CH</span><span>Natureza</span><span /></div>
+          {m.componentes.length === 0 && <div className="vazio">Nenhum componente. Importe o PDF do Sigaa ou um .csv, ou adicione um por um.</div>}
+          {niveis.map(nv => [
+            <div key={'g' + nv} className="mz-grupo">{nv ? `${nv}º período` : 'Optativas (sem nível)'}<span>{chNivel(nv)}h</span></div>,
+            ...m.componentes.map((x, i) => x.nivel !== nv ? null : (
+              <div key={i} className={`mz-lin ${duplicados.some(([k]) => k === x.codigo) ? 'dup' : ''} ${!x.ch ? 'sem-ch' : ''}`}>
+                <input className="inp num" type="number" aria-label="Nível" value={x.nivel} onChange={e => alterar(i, { nivel: +e.target.value })} />
+                <input className="inp mono" aria-label="Código" value={x.codigo} onChange={e => alterar(i, { codigo: e.target.value.toUpperCase() })} />
+                <input className="inp" aria-label="Nome" value={x.nome} onChange={e => alterar(i, { nome: e.target.value })} />
+                <input className="inp num" type="number" aria-label="CH" value={x.ch} onChange={e => alterar(i, { ch: +e.target.value })} />
+                <div className="tema seg mz-nat" role="group" aria-label="Natureza">
+                  <button aria-pressed={x.natureza === 'obrigatoria'} onClick={() => alterar(i, { natureza: 'obrigatoria' })}>Obrigatória</button>
+                  <button aria-pressed={x.natureza === 'optativa'} onClick={() => alterar(i, { natureza: 'optativa' })}>Optativa</button>
+                </div>
+                <button className="btn ghost sm" aria-label={`Remover ${x.codigo}`} onClick={() => setM({ ...m, componentes: m.componentes.filter((_, j) => j !== i) })}>✕</button>
+              </div>
+            )),
+          ])}
+          <button className="lnk mz-add" onClick={() => setM({ ...m, componentes: [...m.componentes, { nivel: niveis.filter(Boolean).slice(-1)[0] ?? 1, codigo: '', nome: '', ch: 60, natureza: 'obrigatoria' }] })}>+ Componente</button>
+        </div>
+        <aside className="mz-lado">
+          {niveis.some(Boolean) && <div className="mz-ch">
+            <b>CH por período</b>
+            {niveis.filter(Boolean).map(nv => <div key={nv} className="mz-barra"><span>{nv}º</span><div><i style={{ width: `${(chNivel(nv) / maxCh) * 100}%` }} /></div><span className="num">{chNivel(nv)}h</span></div>)}
+            <div className="mz-total"><span>Obrigatórias + optativas</span><b>{total.toLocaleString('pt-BR')}h</b></div>
+          </div>}
+          {(duplicados.length > 0 || semCh > 0) && <div className="aviso-box"><b>Conferir</b><br />{duplicados.map(([k, v]) => `${k} aparece no ${v.map(n => n ? n + 'º' : 'sem nível').join(' e no ')} período. `).join('')}{semCh ? `${semCh} componente${semCh > 1 ? 's' : ''} sem CH.` : ''}</div>}
+          <div className="mz-ajuda">
+            <button className="mz-ajuda-cab" aria-expanded={ajuda} onClick={() => setAjuda(!ajuda)}><span>De onde tirar a matriz</span><b>{ajuda ? '−' : '+'}</b></button>
+            {ajuda && <div className="mz-ajuda-corpo">
+              <p><b>PDF do Sigaa:</b> Portal do Coordenador → Estrutura curricular → Imprimir → Salvar como PDF. O app lê códigos, nomes, CH, níveis e optativos, e confere a soma da CH com o total do documento. O PDF é lido no próprio navegador.</p>
+              <p>Ou um .csv com as colunas (o cabeçalho é opcional; aceita ; , ou tabulação):</p>
+              <pre>nivel;codigo;nome;ch;natureza{'\n'}1;ABC0101;Introdução;60;obrigatoria{'\n'}0;ABC0901;Tópicos;45;optativa</pre>
+              <p className="muted">Nível 0 = optativa sem período. Importar substitui os componentes desta matriz.</p>
+            </div>}
+          </div>
+        </aside>
+      </div>
     </Modal>
   )
 }

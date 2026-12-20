@@ -1,6 +1,6 @@
-import logo from './assets/logo.svg'
+import marca from './assets/marca.svg'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Aula, Docente, Projeto, Semestre } from './lib/types'
+import type { Aula, Docente, OpcoesAviso, Projeto, Semestre } from './lib/types'
 import { validar } from './lib/model'
 import { abrirArquivo, arquivoAtual, carregarLocal, limparLocal, salvarArquivo, salvarLocal } from './lib/storage'
 import { GradeView, type Preset } from './components/Grade'
@@ -10,6 +10,7 @@ import { ConfigView } from './components/Config'
 import { Assistente } from './components/Assistente'
 import exemplo from './data/exemplo.json'
 import { Inicio } from './components/Inicio'
+import { BoasVindas, type ResumoAbertura } from './components/Abertura'
 import { Icone } from './components/Icones'
 import { migrar, periodoDaTurma, rotuloTurma } from './lib/model'
 
@@ -21,7 +22,7 @@ const ABAS: { id: Aba; nome: string; curto: string; grupo: 'oferta' | 'conferenc
   { id: 'matriz', nome: 'Matriz', curto: 'Matriz', grupo: 'conferencia', desc: 'Obrigatórias de cada período segundo a matriz do ano de ingresso da turma.' },
   { id: 'pendencias', nome: 'Pendências', curto: 'Pendências', principal: true, grupo: 'conferencia', desc: 'Conferência automática: choques, docentes, CH e matriz.' },
   { id: 'versoes', nome: 'Versões', curto: 'Versões', grupo: 'conferencia', desc: 'Guarde cada versão enviada e compare o que mudou.' },
-  { id: 'exportar', nome: 'Documentos', curto: 'Exportar', grupo: 'projeto', desc: 'Word ou PDF para discentes e docentes, CSV de CH e memorando.' },
+  { id: 'exportar', nome: 'Documentos', curto: 'Documentos', grupo: 'projeto', desc: 'Word ou PDF para discentes e docentes, CSV de CH e memorando.' },
   { id: 'config', nome: 'Configurações', curto: 'Config.', grupo: 'projeto', desc: 'Curso, horários, habilitações, matrizes e turmas do semestre.' },
 ]
 const GRUPOS = { oferta: 'Oferta', conferencia: 'Conferência', projeto: 'Projeto' }
@@ -54,7 +55,8 @@ export default function App() {
   const [turmaSel, setTurmaSel] = useState('')
   const [aulaSel, setAulaSel] = useState<string | null>(null)
   const [editor, setEditor] = useState<{ id: string | null; preset?: Preset } | null>(null)
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState<{ texto: string; erro: boolean; acao?: OpcoesAviso['acao'] } | null>(null)
+  const toastT = useRef(0)
   const [sujo, setSujoRaw] = useState(false)
   // lembrete de salvar o arquivo: conta alterações e o tempo desde a primeira alteração não salva
   const pendencia = useRef({ desde: 0, alteracoes: 0, proximo: 0 })
@@ -85,7 +87,13 @@ export default function App() {
     if (tema === 'system') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', tema)
   }, [tema])
 
-  const avisar = useCallback((m: string) => { setToast(m); window.clearTimeout((avisar as unknown as { t?: number }).t); (avisar as unknown as { t?: number }).t = window.setTimeout(() => setToast(''), 3200) }, [])
+  const avisar = useCallback((m: string, o?: OpcoesAviso) => {
+    const erro = o?.erro ?? /^(Erro|Não foi possível|Não consegui)/.test(m)
+    setToast({ texto: m, erro, acao: o?.acao })
+    window.clearTimeout(toastT.current)
+    if (!erro) toastT.current = window.setTimeout(() => setToast(null), o?.acao ? 6500 : 3200)
+  }, [])
+  const escuro = tema === 'dark' || (tema === 'system' && typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches)
   const setSemId = (id: string) => { setSemIdRaw(id); pref('semestre', id); setAulaSel(null) }
 
   // autosave no navegador
@@ -155,7 +163,7 @@ export default function App() {
   const salvar = useCallback(async (comoNovo = false) => {
     if (!proj) return
     try { const n = await salvarArquivo(proj, comoNovo); setNomeArq(n); setSujo(false); avisar(`Salvo em ${n}`) }
-    catch (e) { if ((e as Error).name !== 'AbortError') avisar('Não foi possível salvar: ' + (e as Error).message) }
+    catch (e) { if ((e as Error).name !== 'AbortError') avisar('Não foi possível salvar: ' + (e as Error).message, { erro: true, acao: { rotulo: 'Tentar de novo', fn: () => salvar(comoNovo) } }) }
   }, [proj, avisar])
 
   const abrir = useCallback(async () => {
@@ -165,7 +173,7 @@ export default function App() {
       hist.current = { antes: [], depois: [] }
       setProj(migrar(p)); setNomeArq(arquivoAtual()); setSujo(false); setSemIdRaw(''); setAulaSel(null)
       avisar('Projeto aberto')
-    } catch (e) { if ((e as Error).name !== 'AbortError') avisar((e as Error).message) }
+    } catch (e) { if ((e as Error).name !== 'AbortError') avisar((e as Error).message, { erro: true }) }
   }, [avisar])
 
   useEffect(() => {
@@ -186,12 +194,26 @@ export default function App() {
   const [assistente, setAssistente] = useState(false)
   const novoBranco = () => { hist.current = { antes: [], depois: [] }; setProj(projetoEmBranco()); setAba('config'); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false); setAssistente(false) }
   const concluirAssistente = (p: Projeto) => { hist.current = { antes: [], depois: [] }; setProj(migrar(p)); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false); setAssistente(false); setAba(p.semestres[0].turmas.length ? 'grade' : 'config'); avisar('Curso criado. Salve o arquivo do projeto na pasta da coordenação.') }
-  if (!proj || abertura) return <>
-    <BoasVindas atual={proj ? `${proj.config.curso} · ${proj.config.instituicao}` : null} onContinuar={() => setAbertura(false)}
-      onAbrir={async () => { await abrir(); setAbertura(false) }} onExemplo={novoExemplo} onBranco={() => setAssistente(true)} />
+  if (!proj || abertura) {
+    const pdA = pendencia.current
+    const quando = sem ? Math.floor((Date.now() - new Date(sem.atualizadoEm).getTime()) / 60_000) : 0
+    const resumo: ResumoAbertura | null = proj && sem ? {
+      titulo: `${proj.config.curso} · Oferta ${sem.rotulo}`,
+      sub: `${sem.status} · alterado ${quando < 1 ? 'agora há pouco' : quando < 60 ? `há ${quando} min` : quando < 1440 ? `há ${Math.floor(quando / 60)} h` : `em ${new Date(sem.atualizadoEm).toLocaleDateString('pt-BR')}`} neste navegador`,
+      turmas: sem.turmas.length, componentes: sem.aulas.length, conflitos: problemas.filter(p => p.nivel === 'erro').length, fora: sujo ? (pdA.alteracoes || 1) : 0,
+    } : null
+    return <>
+    <BoasVindas resumo={resumo} onContinuar={() => setAbertura(false)}
+      onAbrir={async () => { await abrir(); setAbertura(false) }} onExemplo={novoExemplo} onBranco={() => setAssistente(true)}
+      escuro={escuro} alternarTema={() => setTema(escuro ? 'light' : 'dark')} instalar={instalar ? () => { instalar.prompt().catch(() => {}); setInstalar(null) } : undefined} />
     {assistente && <Assistente base={projetoEmBranco()} onConcluir={concluirAssistente} onPular={novoBranco} onFechar={() => setAssistente(false)} />}
-    {toast && <div className="toast" role="status">{toast}</div>}
+    {toast && <div className={`toast ${toast.erro ? 'erro' : ''}`} role={toast.erro ? 'alert' : 'status'}>
+        {toast.erro && <b className="t-ico" aria-hidden="true">!</b>}<span>{toast.texto}</span>
+        {toast.acao && <button className="t-acao" onClick={() => { toast.acao!.fn(); setToast(null) }}>{toast.acao.rotulo}</button>}
+        {(toast.erro || toast.acao) && <button className="t-fechar" onClick={() => setToast(null)} aria-label="Fechar aviso">✕</button>}
+      </div>}
   </>
+  }
   if (!sem) return <div className="vazio">Projeto sem semestres.</div>
 
   const turmaAtual = sem.turmas.some(t => t.id === turmaSel) ? turmaSel : ([...sem.turmas].sort((a, b) => b.ingresso - a.ingresso || a.habilitacao.localeCompare(b.habilitacao))[0]?.id ?? '')
@@ -201,7 +223,7 @@ export default function App() {
   const aulaEd = editor?.id ? sem.aulas.find(a => a.id === editor.id) ?? null : null
   const abaInfo = ABAS.find(a => a.id === aba) ?? ABAS[0]
   const turmaObj = sem.turmas.find(t => t.id === turmaAtual)
-  const titulo = aba === 'grade' && turmaObj ? rotuloTurma(proj.config, sem, turmaObj).replace(/ · \d+º sem\.$/, '') : aba === 'inicio' ? `Oferta ${sem.rotulo}` : abaInfo.nome
+  const titulo = (aba === 'grade' || aba === 'matriz') && turmaObj ? rotuloTurma(proj.config, sem, turmaObj).replace(/ · \d+º sem\.$/, '') : aba === 'inicio' ? `Oferta ${sem.rotulo}` : aba === 'docentes' ? `Carga docente ${sem.rotulo}` : aba === 'pendencias' ? `Pendências ${sem.rotulo}` : aba === 'versoes' ? `Versões ${sem.rotulo}` : aba === 'exportar' ? `Documentos ${sem.rotulo}` : abaInfo.nome
   const compacto = recolhido || aba === 'grade'
   const pd = pendencia.current
   const minutos = pd.desde ? Math.floor((Date.now() - pd.desde) / 60_000) : 0
@@ -209,14 +231,13 @@ export default function App() {
     ? `${pd.alteracoes || 1} alteraç${(pd.alteracoes || 1) > 1 ? 'ões' : 'ão'} fora do arquivo${minutos >= 1 ? ` · há ${minutos} min` : ''}`
     : nomeArq ? `Salvo em ${nomeArq}` : 'Guardado no navegador'
   const irAba = (a: Aba) => { setAba(a); setMaisAberto(false) }
-  const sigla = (proj.config.sigla || proj.config.curso).slice(0, 2).toUpperCase()
 
   return (
     <div className={`shell ${compacto ? 'recolhido' : ''} ${maisAberto ? 'mais-aberto' : ''}`}>
       <aside className="lateral" aria-label="Menu">
         <button className="fechar-mais" onClick={() => setMaisAberto(false)} aria-label="Fechar menu">✕</button>
         <div className="logo">
-          <span className="sel" title={proj.config.curso}>{sigla}</span>
+          <img className="sel" src={marca} alt="" title={proj.config.curso} />
           <div className="txt"><b>Ofertar</b><span>{proj.config.curso}</span></div>
           <button className="recolher" onClick={alternarMenu} aria-label={compacto ? 'Expandir menu' : 'Recolher menu'} title={compacto ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!compacto} disabled={aba === 'grade'}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" />{compacto ? <path d="M13 10l2 2-2 2" /> : <path d="M15 10l-2 2 2 2" />}</svg>
@@ -245,7 +266,13 @@ export default function App() {
           )),
         ])}
         <div className="rodape">
-          {instalar && <button className="nav-item" title={compacto ? 'Instalar no computador' : undefined} aria-label="Instalar no computador" onClick={() => { instalar.prompt().catch(() => {}); setInstalar(null) }}><Icone nome="exportar" /><span className="txt">Instalar no computador</span></button>}
+          {instalar && (compacto
+            ? <button className="nav-item" title="Instalar no computador" aria-label="Instalar no computador" onClick={() => { instalar.prompt().catch(() => {}); setInstalar(null) }}><Icone nome="instalar" /></button>
+            : <div className="instalar-card">
+                <b>Instalar o Ofertar</b>
+                <span>Abre numa janela própria e funciona sem internet.</span>
+                <button className="btn sm" onClick={() => { instalar.prompt().catch(() => {}); setInstalar(null) }}><Icone nome="instalar" />Instalar no computador</button>
+              </div>)}
           <button className="nav-item" title={compacto ? 'Salvar arquivo' : undefined} aria-label="Salvar arquivo" onClick={() => salvar()}><Icone nome="salvar" /><span className="txt">Salvar arquivo</span></button>
           <button className="nav-item" title={compacto ? 'Tela inicial' : undefined} aria-label="Tela inicial" onClick={() => { setMaisAberto(false); setAbertura(true) }}><Icone nome="sair" /><span className="txt">Tela inicial</span></button>
           <div className="tema" role="group" aria-label="Aparência">
@@ -271,9 +298,14 @@ export default function App() {
               {aba === 'grade' && turmaObj ? <><button onClick={() => setAulaSel(null)}>Grade</button><span>›</span><b>{periodoDaTurma(sem, turmaObj)}º semestre</b></> : <b>{abaInfo.nome}</b>}
             </div>
             <h1>{titulo}</h1>
-            {!['grade', 'inicio', 'pendencias'].includes(aba) && <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{abaInfo.desc}</div>}
+            {!['grade', 'inicio', 'pendencias', 'docentes', 'matriz', 'versoes', 'exportar', 'config'].includes(aba) && <div className="muted" style={{ fontSize: 13, marginTop: 2 }}>{abaInfo.desc}</div>}
           </div>
           <div className="acoes">
+            <button className="btn ico tema-btn" onClick={() => setTema(escuro ? 'light' : 'dark')} title={escuro ? 'Usar tema claro' : 'Usar tema escuro'} aria-label={escuro ? 'Usar tema claro' : 'Usar tema escuro'}>
+              {escuro
+                ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+                : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>}
+            </button>
             <button className="btn ico" onClick={desfazer} disabled={!hist.current.antes.length} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">↶</button>
             <button className="btn ico" onClick={refazer} disabled={!hist.current.depois.length} title="Refazer (Ctrl+Y)" aria-label="Refazer">↷</button>
             <span className={`salvo ${sujo ? 'pendente' : ''}`} title={sujo ? `As alterações ficam guardadas neste navegador, mas ainda não estão no arquivo${nomeArq ? ' ' + nomeArq : ''}.` : 'As alterações ficam guardadas neste navegador automaticamente'}>
@@ -289,10 +321,10 @@ export default function App() {
             abrirEditor={(id, preset) => setEditor({ id, preset })} />}
           {aba === 'docentes' && <DocentesView proj={proj} sem={sem} mudar={mudar} mudarSem={mudarSem} irPara={irPara} />}
           {aba === 'matriz' && <MatrizView proj={proj} sem={sem} turmaSel={turmaAtual} setTurmaSel={setTurmaSel} abrirEditor={(id, preset) => setEditor({ id, preset })} />}
-          {aba === 'pendencias' && <PendenciasView proj={proj} sem={sem} problemas={problemas} mudarSem={mudarSem} irPara={irPara} irDocentes={() => setAba('docentes')} />}
+          {aba === 'pendencias' && <PendenciasView proj={proj} sem={sem} problemas={problemas} mudarSem={mudarSem} irPara={irPara} irDocentes={() => setAba('docentes')} abrirEditor={(id, preset) => setEditor({ id, preset })} />}
           {aba === 'versoes' && <VersoesView proj={proj} sem={sem} mudarSem={mudarSem} avisar={avisar} />}
-          {aba === 'exportar' && <ExportarView proj={proj} sem={sem} avisar={avisar} salvarArquivo={() => salvar()} />}
-          {aba === 'config' && <ConfigView proj={proj} sem={sem} mudar={mudar} mudarSem={mudarSem} setSemId={setSemId} avisar={avisar} abrir={abrir} salvarComo={() => salvar(true)}
+          {aba === 'exportar' && <ExportarView proj={proj} sem={sem} avisar={avisar} salvarArquivo={() => salvar()} arquivo={{ nome: nomeArq, texto: textoSalvo, pendente: sujo || !nomeArq }} />}
+          {aba === 'config' && <ConfigView proj={proj} sem={sem} mudar={mudar} mudarSem={mudarSem} setSemId={setSemId} avisar={avisar} abrir={abrir} salvarComo={() => salvar(true)} salvarArquivo={() => salvar()}
             sair={() => { limparLocal(); hist.current = { antes: [], depois: [] }; setProj(null); setNomeArq(null) }} />}
         </main>
       </div>
@@ -307,40 +339,27 @@ export default function App() {
           setEditor(null)
           if (!a.moduloLivre && a.horarios.length === 0 && a.turmas.length) { setTurmaSel(a.turmas.includes(turmaAtual) ? turmaAtual : a.turmas[0]); setAulaSel(a.id); setAba('grade') }
         }}
-        onExcluir={id => { mudarSem(s => { s.aulas = s.aulas.filter(x => x.id !== id) }); setEditor(null); setAulaSel(null); avisar('Componente excluído. Use Desfazer se precisar.') }} />}
-      {toast && <div className="toast" role="status">{toast}</div>}
+        onMarcarNaGrade={(a: Aula, novo?: Docente) => {
+          mudar(p => {
+            if (novo) p.docentes.push(novo)
+            const s = p.semestres.find(x => x.id === sem.id)!
+            const i = s.aulas.findIndex(x => x.id === a.id)
+            if (i >= 0) s.aulas[i] = a; else s.aulas.push(a)
+          })
+          setEditor(null); setTurmaSel(a.turmas.includes(turmaAtual) ? turmaAtual : a.turmas[0]); setAulaSel(a.id); setAba('grade')
+        }}
+        onExcluir={id => { const nome = sem.aulas.find(x => x.id === id)?.nome ?? 'Componente'; mudarSem(s => { s.aulas = s.aulas.filter(x => x.id !== id) }); setEditor(null); setAulaSel(null); avisar(`${nome} excluído`, { acao: { rotulo: 'Desfazer', fn: desfazer } }) }} />}
+      {toast && <div className={`toast ${toast.erro ? 'erro' : ''}`} role={toast.erro ? 'alert' : 'status'}>
+        {toast.erro && <b className="t-ico" aria-hidden="true">!</b>}<span>{toast.texto}</span>
+        {toast.acao && <button className="t-acao" onClick={() => { toast.acao!.fn(); setToast(null) }}>{toast.acao.rotulo}</button>}
+        {(toast.erro || toast.acao) && <button className="t-fechar" onClick={() => setToast(null)} aria-label="Fechar aviso">✕</button>}
+      </div>}
       {lembrete && sujo && !abertura && (
         <div className="lembrete" role="alert">
           <span>Há alterações que ainda não estão no arquivo do projeto{nomeArq ? ` (${nomeArq})` : ''}. Elas ficam neste navegador, mas o arquivo é a sua cópia de segurança.</span>
           <span className="acoes"><button className="btn sm pri" onClick={() => salvar()}>Salvar arquivo</button><button className="btn sm ghost" onClick={adiarLembrete}>Lembrar depois</button></span>
         </div>
       )}
-    </div>
-  )
-}
-
-function BoasVindas({ atual, onContinuar, onAbrir, onExemplo, onBranco }: { atual: string | null; onContinuar: () => void; onAbrir: () => void; onExemplo: () => void; onBranco: () => void }) {
-  const amostra = [[1, 1, 0, 1, 1, 0], [1, 1, 0, 1, 1, 0], [1, 2, 1, 1, 0, 1], [1, 2, 1, 0, 0, 1], [0, 0, 1, 0, 3, 1]]
-  return (
-    <div className="boas">
-      <div className="mini-grade" aria-hidden="true">
-        {amostra.map((r, i) => [<i className="h" key={'h' + i}>{['07:30', '08:20', '09:10', '10:20', '11:10'][i]}</i>, ...r.map((v, j) => <i key={i + '-' + j} style={v ? { background: `hsl(${[0, 155, 30, 210][v]} 40% var(--cell-l))`, borderLeft: `3px solid hsl(${[0, 155, 30, 210][v]} 50% var(--cell-b))` } : undefined} />)])}
-      </div>
-      <img src={logo} alt="Ofertar" style={{ height: 46, width: 'auto', display: 'block', alignSelf: 'flex-start', margin: 0 }} />
-      <h1>Organize a oferta de disciplinas do curso num lugar só</h1>
-      <p>Monte a grade de cada turma, distribua a carga horária docente e deixe o app apontar choques de horário, componentes sem docente e obrigatórias que ficaram de fora. Os documentos para discentes e docentes saem prontos em Word.</p>
-      {atual && (
-        <button className="opcao" onClick={onContinuar} style={{ borderColor: 'var(--accent)' }}>
-          <b>Continuar o projeto aberto</b><span>{atual} — tudo como você deixou.</span>
-        </button>
-      )}
-      <div className="opcoes">
-        <button className="opcao" onClick={onAbrir}><b>Abrir arquivo de projeto</b><span>Um .json salvo antes, por exemplo na pasta da secretaria.</span></button>
-        <button className="opcao" onClick={onExemplo}><b>Explorar um curso de exemplo</b><span>Curso fictício com matrizes, docentes e uma oferta montada, para conhecer o app antes de cadastrar o seu.{atual ? ' Substitui o projeto aberto (salve antes).' : ''}</span></button>
-        <button className="opcao" onClick={onBranco}><b>Começar um curso novo</b><span>Configure horários, habilitações e matrizes do seu curso.{atual ? ' Substitui o projeto aberto (salve antes).' : ''}</span></button>
-      </div>
-      <p style={{ fontSize: 13 }}>Os dados ficam neste navegador e no arquivo que você salvar. Nada é enviado para servidores.</p>
-      <p style={{ fontSize: 12.5, borderTop: '1px solid var(--line)', paddingTop: 12 }}>Ofertar · desenvolvido no Laboratório Multidisciplinar de Ensino (LAMEN) da Universidade Federal do Amapá · Francisco Diego Barros Barata · software livre (licença MIT) · <a href="https://doi.org/10.5281/zenodo.23567683" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>DOI 10.5281/zenodo.23567683</a> · <a href="https://github.com/baratadiego/ofertar" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>código e manual</a></p>
     </div>
   )
 }

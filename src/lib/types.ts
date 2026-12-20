@@ -121,3 +121,7 @@ export interface Problema {
   docenteId?: string
   celulas?: string[]
 }
+
+/** aviso rápido (toast). Erros ficam na tela até a pessoa fechar; a ação aparece como botão no aviso. */
+export interface OpcoesAviso { erro?: boolean; acao?: { rotulo: string; fn: () => void } }
+export type Avisar = (m: string, o?: OpcoesAviso) => void

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Aula, Problema, Projeto, Semestre } from '../lib/types'
 import { aulasEsperadas, celulaVizinha, corDocente, corTurma, habil, inserirBloco, matrizDaTurma, moverBloco, situacaoCelulas, rotuloCelula, nomeDocente, periodoDaTurma, rotuloTurma, sugereModuloLivre, turmaCurta } from '../lib/model'
+import { Vazio } from './ui'
 
 export type Preset = { turmaId?: string; horario?: string; codigo?: string; nome?: string; ch?: number }
 
@@ -288,7 +289,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
     )
   }
 
-  if (!turma) return <div className="vazio">Este semestre ainda não tem turmas. Adicione em Configurações → Turmas do semestre.</div>
+  if (!turma) return <Vazio titulo="Este semestre ainda não tem turmas" texto="Crie as turmas em Configurações → Turmas do semestre, ou use Novo semestre para gerar uma turma por habilitação e período." />
 
   const ordenadas = [...aulasTurma].sort((a, b) => Number(a.moduloLivre) - Number(b.moduloLivre) || (a.horarios[0] ?? 'z').localeCompare(b.horarios[0] ?? 'z'))
   const matriz = matrizDaTurma(c, turma)
