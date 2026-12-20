@@ -1281,7 +1281,7 @@ pre.papel-memo { font: 13.5px/1.6 "IBM Plex Serif", Georgia, serif; background: 
 .assist-drop:hover, .assist-drop.sobre { border-color: var(--accent); background: var(--accent-weak); }
 .err-box { background: var(--err-bg); color: var(--err); }
 .assist-ingressos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.ingresso { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; align-items: start; text-align: left; cursor: pointer; position: relative; min-width: 120px; font: inherit; color: var(--ink); }
+.ingresso { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 28px 8px 12px; display: flex; flex-direction: column; align-items: start; text-align: left; cursor: pointer; position: relative; min-width: 120px; font: inherit; color: var(--ink); }
 .ingresso b { font-weight: 600; font-size: 13.5px; }
 .ingresso small { font-size: 12px; color: var(--muted); }
 .ingresso.on { border: 1.5px solid var(--accent); background: var(--accent-weak); }
@@ -1315,3 +1315,9 @@ pre.papel-memo { font: 13.5px/1.6 "IBM Plex Serif", Georgia, serif; background: 
   .assist-turnos { grid-template-columns: 1fr 1fr; }
   .assist-previa, .assist-docs, .assist-hab { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* régua de horários: turno sobreposto ao anterior em uma 2ª faixa */
+.rd-area.duas { height: 114px; }
+.rd-f2 .rd-slot { top: 54px; }
+.rd-f2 .rd-mais { top: 57px; }
+.rd-f2 .rd-turno { top: 58px; transform: translateX(calc(-100% - 8px)); }

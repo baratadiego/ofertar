@@ -105,6 +105,15 @@ function ReguaHorarios({ proj, sem, mudar }: { proj: Projeto; sem: Semestre; mud
     }
     window.addEventListener('pointermove', mover); window.addEventListener('pointerup', soltar)
   }
+  // turnos que se sobrepõem ao anterior (ex.: tarde até 18:50, noite desde 18:10) descem para a 2ª faixa
+  const faixa: number[] = []
+  c.turnos.forEach((tn, ti) => {
+    const ini = tn.slots.length ? minutos(tn.slots[0].inicio) : Infinity
+    const ant = ti > 0 ? c.turnos[ti - 1] : null
+    const fimAnt = ant?.slots.length ? minutos(ant.slots[ant.slots.length - 1].fim) : -Infinity
+    faixa[ti] = ini < fimAnt && faixa[ti - 1] === 0 ? 1 : 0
+  })
+  const duasFaixas = faixa.includes(1)
   const slotSel = sel && c.turnos[sel.ti]?.slots[sel.si]
   const usos = slotSel ? sem.aulas.filter(a => a.horarios.some(h => h.endsWith('-' + slotSel.id))) : []
   const ultimoDoTurno = sel ? sel.si === c.turnos[sel.ti].slots.length - 1 : false
@@ -113,13 +122,13 @@ function ReguaHorarios({ proj, sem, mudar }: { proj: Projeto; sem: Semestre; mud
     <section className="bloco cfg-horarios">
       <header><div><h3>Horários das aulas</h3><p className="muted">Arraste as bordas de uma aula na régua, ou clique nela e digite. Remover a última aula de um turno não apaga horários já marcados.</p></div></header>
       <div className="regua-dia">
-        <div className="rd-area" ref={ref}>
+        <div className={`rd-area ${duasFaixas ? 'duas' : ''}`} ref={ref}>
           {Array.from({ length: h1 - h0 + 1 }, (_, i) => <span key={i} className="rd-hora" style={{ left: pos((h0 + i) * 60) }}><i />{String(h0 + i).padStart(2, '0')}h</span>)}
           {c.turnos.map((tn, ti) => {
             const ini = tn.slots.length ? valor(ti, 0, 'ini') : null
             const fimUlt = tn.slots.length ? valor(ti, tn.slots.length - 1, 'fim') : null
             return (
-              <div key={tn.id}>
+              <div key={tn.id} className={faixa[ti] ? 'rd-f2' : undefined}>
                 {ini !== null && <span className="rd-turno" style={{ left: pos(ini) }}>{tn.nome}</span>}
                 {tn.slots.map((s, si) => {
                   const a = valor(ti, si, 'ini'), b = valor(ti, si, 'fim')
