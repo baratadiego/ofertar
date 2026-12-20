@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Aula, Docente, Projeto, Semestre } from '../lib/types'
 import { aulasEsperadas, matrizDaTurma, norm, periodoDaTurma, resumoHorarios, rotuloTurma, sugereModuloLivre, turmaCurta, uid } from '../lib/model'
+import { modular, ordemTurmas, sugereModulo } from '../lib/modular'
+import { CamposModulo } from './Modulos'
 import { Icone } from './Icones'
 import { Campo, Modal } from './ui'
 import type { Preset } from './Grade'
@@ -23,6 +25,7 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
     id: uid('a'), codigo: preset?.codigo ?? '', nome: preset?.nome ?? '', ch: preset?.ch ?? 60,
     turmas: preset?.turmaId ? [preset.turmaId] : [], alocacao: [], horarios: preset?.horario ? [preset.horario] : [],
     moduloLivre: !preset?.horario && sugereModuloLivre(preset?.nome ?? ''), externo: false, colegiado: '', optativa: false, obs: '',
+    ...(sugereModulo(proj, preset?.codigo ?? '') ? { modulo: { inicio: '', fim: '' } } : {}),
   })
   const [busca, setBusca] = useState('')
   const [confirmar, setConfirmar] = useState(false)
@@ -71,7 +74,7 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
     if (!a.codigo) return false
     return !!matrizDaTurma(c, t)?.componentes.some(k => k.codigo === a.codigo)
   }
-  const turmasOrd = [...sem.turmas].sort((x, y) => y.ingresso - x.ingresso || x.habilitacao.localeCompare(y.habilitacao))
+  const turmasOrd = [...sem.turmas].sort(ordemTurmas)
   const ocultas = turmasOrd.filter(t => !podeJuntar(t.id)).length
   const valido = a.nome.trim() && a.turmas.length > 0
   const novoAlocado = novoDoc && a.alocacao.some(x => x.docente === novoDoc.id) ? novoDoc : undefined
@@ -112,7 +115,7 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
       {(busca || !aula) && sugestoes.length > 0 && (
         <div className="sug">
           {sugestoes.map(s => (
-            <button key={s.m + s.codigo} onClick={() => { set({ codigo: s.codigo, nome: s.nome, ch: s.ch, ...(aula ? {} : { moduloLivre: sugereModuloLivre(s.nome) }) }); setBusca('') }}>
+            <button key={s.m + s.codigo} onClick={() => { set({ codigo: s.codigo, nome: s.nome, ch: s.ch, ...(aula ? {} : { moduloLivre: sugereModuloLivre(s.nome), ...(modular(c) ? { modulo: sugereModulo(proj, s.codigo) ? a.modulo ?? { inicio: '', fim: '' } : undefined } : {}) }) }); setBusca('') }}>
               <span className="mono">{s.codigo}</span><span>{s.nome}</span><span className="nv">{s.ch}h · {s.nivel ? `${s.nivel}º nível` : 'optativa'}</span>
             </button>
           ))}
@@ -174,7 +177,7 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
             </div>
           </div>
         )}
-        {a.alocacao.length > 0 && <small className={somaCh === a.ch ? 'ok' : 'warn'}>{a.alocacao.length > 1 ? `CH dividida: ${a.alocacao.map(x => `${+x.ch || 0}h`).join(' + ')} = ${somaCh}h` : `CH do docente: ${somaCh}h`}{somaCh === a.ch ? ` do componente ✓` : ` · o componente tem ${a.ch}h`}</small>}
+        {a.alocacao.length > 0 && <small className={somaCh === a.ch ? 'ok' : a.modulo && modular(c) && somaCh > a.ch ? 'muted' : 'warn'}>{a.alocacao.length > 1 ? `CH dividida: ${a.alocacao.map(x => `${+x.ch || 0}h`).join(' + ')} = ${somaCh}h` : `CH do docente: ${somaCh}h`}{somaCh === a.ch ? ` do componente ✓` : ` · o componente tem ${a.ch}h${a.modulo && modular(c) && somaCh > a.ch ? ' (normal quando os grupos têm aula ao mesmo tempo)' : ''}`}</small>}
         {a.alocacao.length === 0 && <small className="muted">Sem docente, o componente fica “A definir”{a.externo ? ' e entra no memorando de pedido de docente' : ''}.</small>}
       </div>
 
@@ -184,10 +187,11 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
         <span><b>Docente de outro colegiado</b><small>{a.externo ? 'Enquanto ninguém for indicado, o componente fica “A definir” e entra no memorando.' : 'Ligue quando outro colegiado indica o docente (ex.: Matemática, Letras).'}</small></span>
       </label>
       {a.externo && <Campo rotulo="Colegiado responsável"><input className="inp" id="ed-colegiado" value={a.colegiado} onChange={e => set({ colegiado: e.target.value })} placeholder="Ex.: Colegiado de Matemática" /></Campo>}
+      {modular(c) && <CamposModulo proj={proj} aula={a} mudar={modulo => set({ modulo })} />}
       {!a.moduloLivre && (
         <div className="horario-card">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
-          <div><b>{resumoHorarios(c, a.horarios) || 'Sem horário'}</b><small className={marcadas === esperadas ? 'ok' : 'warn'}>{marcadas} de {esperadas} aula{esperadas === 1 ? '' : 's'} marcada{esperadas === 1 ? '' : 's'}{marcadas < esperadas ? ` · falta${esperadas - marcadas > 1 ? 'm' : ''} ${esperadas - marcadas}` : marcadas > esperadas ? ` · ${marcadas - esperadas} a mais` : ''}</small></div>
+          <div><b>{resumoHorarios(c, a.horarios) || 'Sem horário'}</b><small className={!esperadas && a.modulo ? 'muted' : marcadas === esperadas ? 'ok' : 'warn'}>{!esperadas && a.modulo ? `${marcadas} aulas marcadas · informe início e fim para conferir` : <>{marcadas} de {esperadas} aula{esperadas === 1 ? '' : 's'} marcada{esperadas === 1 ? '' : 's'}{marcadas < esperadas ? ` · falta${esperadas - marcadas > 1 ? 'm' : ''} ${esperadas - marcadas}` : marcadas > esperadas ? ` · ${marcadas - esperadas} a mais` : ''}</>}</small></div>
           {onMarcarNaGrade && <button className="btn sm" disabled={!valido} onClick={() => onMarcarNaGrade(a, novoAlocado)}>Marcar na grade</button>}
           {a.horarios.length > 0 && <button className="lnk err" onClick={() => set({ horarios: [] })}>Limpar horário</button>}
         </div>

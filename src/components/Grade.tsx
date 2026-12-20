@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Aula, Problema, Projeto, Semestre } from '../lib/types'
-import { aulasEsperadas, celulaVizinha, corDocente, corTurma, habil, inserirBloco, matrizDaTurma, moverBloco, situacaoCelulas, rotuloCelula, nomeDocente, periodoDaTurma, rotuloTurma, sugereModuloLivre, turmaCurta } from '../lib/model'
+import { aulasEsperadas, celulaVizinha, corDocente, corTurma, inserirBloco, matrizDaTurma, moverBloco, situacaoCelulas, rotuloCelula, nomeDocente, periodoDaTurma, rotuloTurma, novaTurma as criarTurma, sugereModuloLivre, turmaCurta } from '../lib/model'
+import { coincidem, duasEntradas, gruposSimultaneos, idTurma, modular, moduloDe, modulosDaTurma, emOrdemDeInicio, ordemTurmas, periodoDaAula, periodoNoSemestre } from '../lib/modular'
+import { DatasModal, FaixaModulos } from './Modulos'
 import { Vazio } from './ui'
 
 export type Preset = { turmaId?: string; horario?: string; codigo?: string; nome?: string; ch?: number }
@@ -54,9 +56,9 @@ export function GradeTabela({ proj, aulas, turnos, dias, conflitos, selecionada,
   const docMap = useMemo(() => new Map(proj.docentes.map(d => [d.id, d])), [proj.docentes])
   const porCel = useMemo(() => {
     const m = new Map<string, Aula[]>()
-    for (const a of aulas) if (!a.moduloLivre) for (const h of a.horarios) m.set(h, [...(m.get(h) ?? []), a])
+    for (const a of [...aulas].sort(modular(c) ? emOrdemDeInicio(c) : () => 0)) if (!a.moduloLivre) for (const h of a.horarios) m.set(h, [...(m.get(h) ?? []), a])
     return m
-  }, [aulas])
+  }, [aulas, c])
   const tns = c.turnos.filter(t => turnos.includes(t.id))
   const diasVis = dias ?? c.dias.map((_, i) => i)
   // blocos contínuos: aulas seguidas do mesmo conjunto de componentes, no mesmo dia e sem intervalo entre elas.
@@ -109,9 +111,9 @@ export function GradeTabela({ proj, aulas, turnos, dias, conflitos, selecionada,
                       const cels = blocos.ini.get(cel) ?? [cel]
                       const as = porCel.get(cel) ?? []
                       const acima = i > 0 && pintando ? (porCel.get(`${d}-${tn.slots[i - 1].id}`) ?? []) : []
-                      const choque = as.length > 1 && cels.some(x => conflitos?.has(x))
+                      const choque = as.length > 1 && cels.some(x => conflitos?.has(x)) && gruposSimultaneos(c, as).length > 0
                       const fim = slotDe(cels[cels.length - 1])?.fim ?? sl.fim
-                      const cls = [as.length ? '' : 'vazia', cels.length === 1 ? 'um' : 'longo', pintando ? 'pintavel' : '', choque || conflitos?.has(cel) ? 'conflito' : '', alvo && cels.includes(alvo) ? 'alvo' : '', situacao?.get(cel) === 'livre' ? 'livre' : situacao?.get(cel) === 'indisponivel' ? 'indisp' : ''].join(' ')
+                      const cls = [as.length ? '' : 'vazia', cels.length === 1 ? 'um' : 'longo', pintando ? 'pintavel' : '', choque || (as.length < 2 && conflitos?.has(cel)) ? 'conflito' : '', alvo && cels.includes(alvo) ? 'alvo' : '', situacao?.get(cel) === 'livre' ? 'livre' : situacao?.get(cel) === 'indisponivel' ? 'indisp' : ''].join(' ')
                       return (
                         <td key={cel} rowSpan={cels.length > 1 ? cels.length : undefined} className={cls} onClick={onCelula ? () => { setCelFoco(cel); onCelula(cel, as) } : undefined} title={as.map(a => `${a.codigo} ${a.nome}`).join('\n') || undefined}
                           data-cel={cel} role="gridcell" tabIndex={onCelula ? ((celFoco ?? primeira) === cel ? 0 : -1) : undefined}
@@ -141,6 +143,7 @@ export function GradeTabela({ proj, aulas, turnos, dias, conflitos, selecionada,
                                     <span className="cod">{a.codigo}{mostrarTurma ? ' · ' + a.turmas.map(x => turmaCurta(c, x)).join('+') : ''}</span>
                                     <span className="nm">{a.nome}</span>
                                     <span className="dc">{docs || 'Docente a definir'}</span>
+                                    {moduloDe(c, a) && <span className="dt">{periodoDaAula(c, a)}</span>}
                                     {cels.length > 1 && !choque && <span className="hr">{sl.inicio} – {fim}</span>}
                                   </div>
                                 )
@@ -188,19 +191,27 @@ interface Props {
 
 export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSel, aulaSel, setAulaSel, alternarHorario, abrirEditor }: Props) {
   const c = proj.config
-  const turmas = useMemo(() => [...sem.turmas].sort((a, b) => b.ingresso - a.ingresso || a.habilitacao.localeCompare(b.habilitacao)), [sem.turmas])
+  const turmas = useMemo(() => [...sem.turmas].sort(ordemTurmas), [sem.turmas])
   const turma = sem.turmas.find(t => t.id === turmaSel) ?? turmas[0]
   const aulasTurma = useMemo(() => sem.aulas.filter(a => turma && a.turmas.includes(turma.id)), [sem.aulas, turma])
   const docMap = useMemo(() => new Map(proj.docentes.map(d => [d.id, d])), [proj.docentes])
 
+  // curso modular: o quadro mostra uma época por vez — o módulo escolhido e tudo o que acontece junto com ele
+  const ehModular = modular(c)
+  const [modSel, setModSel] = useState<string | null>(null)
+  const [datasAberto, setDatasAberto] = useState(false)
+  const modulos = useMemo(() => (turma && ehModular ? modulosDaTurma(c, sem, turma.id) : []), [c, sem, turma, ehModular])
+  const modAtual = modulos.find(a => a.id === aulaSel) ?? modulos.find(a => a.id === modSel) ?? modulos[0]
+  const aulasQuadro = useMemo(() => (modAtual ? aulasTurma.filter(a => a.id === modAtual.id || coincidem(c, a, modAtual)) : aulasTurma), [aulasTurma, modAtual, c])
+
   const aulasNoTurno = useCallback((tid: string) => {
     const tn = c.turnos.find(t => t.id === tid)
     if (!tn) return 0
-    return aulasTurma.reduce((n, a) => n + (a.moduloLivre ? 0 : a.horarios.filter(h => tn.slots.some(s => h.endsWith('-' + s.id))).length), 0)
-  }, [aulasTurma, c.turnos])
+    return aulasQuadro.reduce((n, a) => n + (a.moduloLivre ? 0 : a.horarios.filter(h => tn.slots.some(s => h.endsWith('-' + s.id))).length), 0)
+  }, [aulasQuadro, c.turnos])
   const usados = useMemo(() => c.turnos.filter(tn => aulasNoTurno(tn.id) > 0).map(t => t.id), [aulasNoTurno, c.turnos])
   const [turnos, setTurnos] = useState<string[]>([])
-  const [novaTurma, setNovaTurma] = useState<{ ingresso: number; habilitacao: string } | null>(null)
+  const [novaTurma, setNovaTurma] = useState<{ ingresso: number; entrada: 1 | 2; habilitacao: string } | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [movido, setMovido] = useState<string | null>(null)
   const [doPainel, setDoPainel] = useState<string | null>(null)
@@ -227,10 +238,10 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
 
   const conflitos = useMemo(() => {
     const s = new Set<string>()
-    const ids = new Set(aulasTurma.map(a => a.id))
+    const ids = new Set(aulasQuadro.map(a => a.id))
     for (const p of problemas) if (p.celulas && p.aulaIds?.some(x => ids.has(x))) p.celulas.forEach(x => s.add(x))
     return s
-  }, [problemas, aulasTurma])
+  }, [problemas, aulasQuadro])
 
   const erros = (tid: string) => problemas.filter(p => p.turmaId === tid && p.nivel === 'erro').length
   const avisos = (tid: string) => problemas.filter(p => p.turmaId === tid && p.nivel === 'aviso').length
@@ -260,14 +271,14 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
         onDragEnd={() => setDoPainel(null)}
         onClick={() => setAulaSel(aberto ? null : a.id)}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAulaSel(aberto ? null : a.id) } }}>
-        <span className="c">{a.codigo || 'sem código'} · {a.ch}h{a.optativa ? ' · optativa' : ''}</span>
+        <span className="c">{a.codigo || 'sem código'} · {a.ch}h{a.optativa ? ' · optativa' : ''}{moduloDe(c, a) ? ` · ${periodoDaAula(c, a)}` : ''}</span>
         <span className="acoes"><button className="btn ghost sm" onClick={e => { e.stopPropagation(); abrirEditor(a.id) }} aria-label={`Editar ${a.nome}`}>Editar</button></span>
         <span className="t">{a.nome}</span>
         <span className={`d ${a.alocacao.length ? '' : 'indef'}`} style={{ gridColumn: '1 / -1' }}>{a.alocacao.map(x => nomeDocente(docMap.get(x.docente))).join(' + ') || 'Docente a definir'}</span>
         {!a.moduloLivre && (
           <span className={`carga ${n === esp ? 'ok' : n > esp ? 'mais' : ''}`}>
             <span className="barra"><i style={{ width: `${Math.min(100, (n / (esp || 1)) * 100)}%` }} /></span>
-            <span className="num">{n} de {esp} aulas</span>
+            <span className="num">{esp ? `${n} de ${esp} aulas` : `${n} aulas · sem datas`}</span>
           </span>
         )}
         {(aberto || a.moduloLivre) && (
@@ -291,15 +302,15 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
 
   if (!turma) return <Vazio titulo="Este semestre ainda não tem turmas" texto="Crie as turmas em Configurações → Turmas do semestre, ou use Novo semestre para gerar uma turma por habilitação e período." />
 
-  const ordenadas = [...aulasTurma].sort((a, b) => Number(a.moduloLivre) - Number(b.moduloLivre) || (a.horarios[0] ?? 'z').localeCompare(b.horarios[0] ?? 'z'))
+  const ordenadas = [...aulasTurma].sort((a, b) => Number(a.moduloLivre) - Number(b.moduloLivre) || (ehModular ? Number(!a.modulo) - Number(!b.modulo) || emOrdemDeInicio(c)(a, b) : 0) || (a.horarios[0] ?? 'z').localeCompare(b.horarios[0] ?? 'z'))
   const matriz = matrizDaTurma(c, turma)
   const per = periodoDaTurma(sem, turma)
-  const marcadas = aulasTurma.filter(a => !a.moduloLivre).reduce((n, a) => n + a.horarios.length, 0)
-  const esperadas = aulasTurma.filter(a => !a.moduloLivre).reduce((n, a) => n + aulasEsperadas(c, a), 0)
+  const marcadas = aulasQuadro.filter(a => !a.moduloLivre).reduce((n, a) => n + a.horarios.length, 0)
+  const esperadas = aulasQuadro.filter(a => !a.moduloLivre).reduce((n, a) => n + aulasEsperadas(c, a), 0)
   const daTurma = problemas.filter(p => p.turmaId === turma.id && p.nivel !== 'info' && p.tipo !== 'Obrigatória do período não ofertada')
     .sort((a, b) => (a.nivel === 'erro' ? 0 : 1) - (b.nivel === 'erro' ? 0 : 1))
   const diaVis = Math.min(dia, c.dias.length - 1)
-  const aulasDoDia = (d: number) => aulasTurma.filter(a => !a.moduloLivre && a.horarios.some(h => h.startsWith(d + '-'))).length
+  const aulasDoDia = (d: number) => aulasQuadro.filter(a => !a.moduloLivre && a.horarios.some(h => h.startsWith(d + '-'))).length
   const choqueNoDia = (d: number) => [...conflitos].some(x => x.startsWith(d + '-'))
 
   return (
@@ -317,22 +328,26 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
             </button>
           )
         })}
-        <button className="turma-aba nova" onClick={() => setNovaTurma(novaTurma ? null : { ingresso: sem.ano, habilitacao: c.habilitacoes[0]?.id ?? '' })} aria-expanded={!!novaTurma}>+ Turma</button>
+        <button className="turma-aba nova" onClick={() => setNovaTurma(novaTurma ? null : { ingresso: sem.ano, entrada: 1, habilitacao: c.habilitacoes[0]?.id ?? '' })} aria-expanded={!!novaTurma}>+ Turma</button>
       </nav>
       {novaTurma && (() => {
-        const id = `${novaTurma.ingresso}-${novaTurma.habilitacao}`
-        const p = (sem.ano - novaTurma.ingresso) * 2 + sem.periodo
+        const id = idTurma(novaTurma.ingresso, novaTurma.habilitacao, novaTurma.entrada)
+        const p = periodoNoSemestre(sem.ano, sem.periodo, novaTurma.ingresso, novaTurma.entrada)
         const existe = sem.turmas.some(t => t.id === id)
         return (
           <div className="nova-turma">
             <label className="campo"><span>Ano de ingresso</span><input className="inp num" style={{ width: 120, textAlign: 'left' }} type="number" value={novaTurma.ingresso} onChange={e => setNovaTurma({ ...novaTurma, ingresso: +e.target.value })} /></label>
+            {duasEntradas(c) && <label className="campo"><span>Entrada</span><select className="inp" value={novaTurma.entrada} onChange={e => setNovaTurma({ ...novaTurma, entrada: +e.target.value as 1 | 2 })}><option value={1}>1º semestre</option><option value={2}>2º semestre</option></select></label>}
             <label className="campo"><span>Habilitação</span><select className="inp" value={novaTurma.habilitacao} onChange={e => setNovaTurma({ ...novaTurma, habilitacao: e.target.value })}>{c.habilitacoes.map(h => <option key={h.id} value={h.id}>{h.nome}</option>)}</select></label>
-            <small className={existe || p < 1 ? '' : 'muted'} style={existe || p < 1 ? { color: 'var(--err)' } : undefined}>{existe ? 'Essa turma já existe.' : p < 1 ? 'Ingresso posterior ao semestre.' : `Turma ${novaTurma.ingresso} ${habil(c, novaTurma.habilitacao).abrev} · ${p}º semestre`}</small>
-            <button className="btn sm pri" disabled={existe || p < 1} onClick={() => { mudarSem(s => { s.turmas.push({ id, ingresso: novaTurma.ingresso, habilitacao: novaTurma.habilitacao, nota: '' }) }); setTurmaSel(id); setNovaTurma(null) }}>Adicionar</button>
+            <small className={existe || p < 1 ? '' : 'muted'} style={existe || p < 1 ? { color: 'var(--err)' } : undefined}>{existe ? 'Essa turma já existe.' : p < 1 ? 'Ingresso posterior ao semestre.' : `${turmaCurta(c, id)} · ${p}º semestre${p > c.niveis ? `, além dos ${c.niveis} do curso` : ''}`}</small>
+            <button className="btn sm pri" disabled={existe || p < 1} onClick={() => { mudarSem(s => { s.turmas.push(criarTurma(novaTurma.ingresso, novaTurma.habilitacao, novaTurma.entrada)) }); setTurmaSel(id); setNovaTurma(null) }}>Adicionar</button>
             <button className="btn sm" onClick={() => setNovaTurma(null)}>Cancelar</button>
           </div>
         )
       })()}
+
+      {ehModular && <FaixaModulos proj={proj} sem={sem} modulos={modulos} atual={modAtual?.id} onEscolher={id => { setModSel(id); setAulaSel(null) }} onDatas={() => setDatasAberto(true)} />}
+      {datasAberto && <DatasModal proj={proj} sem={sem} turmaId={turma.id} mudarSem={mudarSem} onFechar={() => setDatasAberto(false)} onSalvo={m => { setDatasAberto(false); setMovido(m) }} />}
 
       <div className={`mesa ${recC ? 'rec-c' : ''}`}>
         <section className="grade-wrap">
@@ -349,7 +364,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
                 )
               })}
             </div>
-            <span className="sub">{matriz ? matriz.nome : 'Sem matriz associada'} · {per}º semestre</span>
+            <span className="sub">{modAtual ? <><b>Quadro do {modAtual.codigo || modAtual.nome}</b> · {periodoDaAula(c, modAtual)}</> : <>{matriz ? matriz.nome : 'Sem matriz associada'} · {per}º semestre</>}</span>
             <button className="btn sm" onClick={() => setRecC(!recC)} title="Recolher ou mostrar o painel de componentes">{recC ? 'Mostrar componentes' : 'Ampliar quadro'}</button>
           </div>
           {estreito && (
@@ -365,7 +380,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
           {sel ? (
             <div className="dica">
               Marcando horários de <b>{sel.codigo} {sel.nome}</b>
-              <span className="num">· {sel.horarios.length} de {aulasEsperadas(c, sel)} aulas na semana</span>
+              <span className="num">· {sel.horarios.length}{aulasEsperadas(c, sel) ? ` de ${aulasEsperadas(c, sel)}` : ''} aulas na semana</span>
               <span className="muted">Clique nas células para marcar ou desmarcar.</span>
               <button className="btn sm" onClick={() => setAulaSel(null)}>Concluir (Esc)</button>
             </div>
@@ -380,6 +395,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
               setDoPainel(null)
               const a = sem.aulas.find(x => x.id === aulaId)
               if (!a) return
+              if (moduloDe(c, a) && !aulasEsperadas(c, a)) { setAviso(`${a.codigo} ${a.nome} ainda não tem início e fim, então o app não sabe quantas aulas incluir. Informe em “Datas dos módulos” ou clique no componente e marque as células.`); return }
               const faltam = aulasEsperadas(c, a) - a.horarios.length
               if (faltam <= 0) { setAviso(`${a.codigo} ${a.nome} já tem todas as aulas da semana. Para mudar o dia ou o horário, arraste o bloco no quadro.`); return }
               const r = inserirBloco(c, a.horarios, cel, faltam)
@@ -397,7 +413,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
               mudarSem(s => { const x = s.aulas.find(y => y.id === aulaId); if (x) x.horarios = r.horarios })
               setMovido(`${a.codigo} ${a.nome}: ${rotuloCelula(c, de)} → ${rotuloCelula(c, para)}`)
             }}
-            cor={corTurma(c, turma)} proj={proj} aulas={aulasTurma} turnos={turnosVis} dias={estreito ? [diaVis] : undefined} conflitos={conflitos} selecionada={aulaSel} pintando={!!sel}
+            cor={corTurma(c, turma)} proj={proj} aulas={aulasQuadro} turnos={turnosVis} dias={estreito ? [diaVis] : undefined} conflitos={conflitos} selecionada={aulaSel} pintando={!!sel}
             onCelula={(cel, as) => {
               if (sel) return alternarHorario(sel.id, cel)
               if (as.length) return setAulaSel(as[0].id)
@@ -431,7 +447,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
               <header>
                 <div>
                   <h3>Componentes da turma</h3>
-                  <small className="muted num">{ordenadas.length} ofertado{ordenadas.length === 1 ? '' : 's'}{esperadas ? ` · ${marcadas} de ${esperadas} aulas marcadas` : ''}</small>
+                  <small className="muted num">{ordenadas.length} ofertado{ordenadas.length === 1 ? '' : 's'}{esperadas ? ` · ${marcadas}${aulasQuadro.some(a => moduloDe(c, a) && !aulasEsperadas(c, a)) ? '' : ` de ${esperadas}`} aulas marcadas${modAtual ? ' nesta época' : ''}` : ''}</small>
                 </div>
                 <button className="btn sm" onClick={() => abrirEditor(null, { turmaId: turma.id })}>+ Incluir</button>
               </header>
@@ -458,7 +474,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
               <section className="painel-pend">
                 <h4>Nesta turma</h4>
                 {daTurma.slice(0, 4).map(p => (
-                  <button key={p.id} className={`pend-item ${p.nivel}`} onClick={() => p.aulaIds?.[0] && setAulaSel(p.aulaIds[0])}>
+                  <button key={p.id} className={`pend-item ${p.nivel}`} onClick={() => p.tipo === 'Módulo sem datas' || p.tipo === 'Fim do módulo antes do início' ? setDatasAberto(true) : p.aulaIds?.[0] && setAulaSel(p.aulaIds[0])}>
                     <b>{p.tipo}</b>
                     <small>{p.detalhe ?? p.texto}</small>
                   </button>

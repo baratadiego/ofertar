@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { ComponenteMatriz, Docente, Habilitacao, Matriz, Projeto, Turma } from '../lib/types'
-import { PALETA_TURMAS, uid } from '../lib/model'
+import { corTurma, novaTurma, uid } from '../lib/model'
+import { idTurma, ingressosDoSemestre, ordemTurmas, periodoNoSemestre, rotuloIngresso } from '../lib/modular'
+import { aplicarFormato, CamposFormato, formatoDe, resumoFormato, type EscolhaFormato } from './Formato'
 import { baixarModelo, lerArquivoMatriz, resumoImportacao } from './Config'
 import { Campo } from './ui'
 import { Icone } from './Icones'
 
 type Hab = Habilitacao & { matriz?: { nome: string; ingressoDe: number; componentes: ComponenteMatriz[]; arquivo: string; resumo?: string } }
 
-const PASSOS = ['Curso', 'Horários e regras', 'Matrizes', 'Semestre e turmas', 'Docentes', 'Conferir'] as const
+const PASSOS = ['Curso', 'Formato e horários', 'Matrizes', 'Semestre e turmas', 'Docentes', 'Conferir'] as const
 
 /**
  * Assistente de primeiro uso: monta um projeto novo em seis passos, a partir do projeto em branco.
@@ -25,7 +27,8 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
   const [niveis, setNiveis] = useState(base.config.niveis || 8)
   const [ano, setAno] = useState(sem0.ano)
   const [periodo, setPeriodo] = useState(sem0.periodo)
-  const [ingressos, setIngressos] = useState<Record<string, number[]>>({})
+  const [ingressos, setIngressos] = useState<Record<string, string[]>>({})
+  const [formato, setFormato] = useState<EscolhaFormato>(() => formatoDe(base.config))
   const [docentesTxt, setDocentesTxt] = useState('')
   const [erroCsv, setErroCsv] = useState('')
 
@@ -41,10 +44,10 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
   }
   const setHab = (i: number, mud: Partial<Hab>) => setHabs(h => h.map((x, j) => (j === i ? { ...x, ...mud } : x)))
 
-  // anos de ingresso que cabem no curso neste semestre: período = (ano − ingresso) × 2 + período
-  const anosPossiveis = Array.from({ length: Math.ceil(niveis / 2) + 1 }, (_, k) => ano - k).filter(a => (ano - a) * 2 + periodo <= niveis + 1)
-  const ingressosDe = (h: string) => ingressos[h] ?? anosPossiveis.filter(a => (ano - a) * 2 + periodo <= niveis)
-  const alternarIngresso = (h: string, a: number) => setIngressos(m => { const atual = m[h] ?? ingressosDe(h); return { ...m, [h]: atual.includes(a) ? atual.filter(x => x !== a) : [...atual, a].sort((x, y) => y - x) } })
+  // entradas que cabem no curso neste semestre (uma ou duas por ano), com um período de folga para turmas atrasadas
+  const entradasPossiveis = ingressosDoSemestre(formato, ano, periodo, niveis + 1).map(x => ({ ...x, k: idTurma(x.ingresso, '', x.entrada) }))
+  const ingressosDe = (h: string) => (ingressos[h] ?? entradasPossiveis.filter(x => x.periodo <= niveis).map(x => x.k)).filter(k => entradasPossiveis.some(x => x.k === k))
+  const alternarIngresso = (h: string, k: string) => setIngressos(m => { const atual = ingressosDe(h); return { ...m, [h]: atual.includes(k) ? atual.filter(x => x !== k) : [...atual, k] } })
 
   const importar = async (i: number, f: File | undefined) => {
     if (!f) return
@@ -64,13 +67,15 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
     const nome = l.replace(/\((externo|outro colegiado)\)\s*$/i, '').trim()
     return { id: uid('d'), nome, curto: nome.split(/\s+/).slice(0, 2).join(' '), tratamento: '', vinculo: externo ? 'externo' : 'curso', situacao: 'ativo', obs: '' }
   })
-  const turmas: Turma[] = habs.flatMap(h => ingressosDe(h.id).map(a => ({ id: `${a}-${h.id}`, ingresso: a, habilitacao: h.id, nota: '' })))
+  const turmas: Turma[] = habs.flatMap(h => entradasPossiveis.filter(x => ingressosDe(h.id).includes(x.k)).map(x => novaTurma(x.ingresso, h.id, x.entrada)))
+  const cfgFormato = { ...base.config, entradas: formato.entradas }
   const habsOk = habs.length > 0 && habs.every(h => h.nome.trim() && h.id.trim())
   const podeAvancar = passo === 0 ? !!curso.curso.trim() && !!curso.instituicao.trim() && habsOk : passo === 1 ? turnosUsados.length > 0 : true
 
   const montar = (): Projeto => {
     const c = structuredClone(base.config)
     const dias = sabado ? c.dias : c.dias.filter(d => !/s[áa]bado/i.test(d))
+    aplicarFormato(c, formato)
     const matrizes: Matriz[] = habs.filter(h => h.matriz).map(h => ({ id: uid('m'), habilitacao: h.id, nome: h.matriz!.nome, ingressoDe: h.matriz!.ingressoDe, ingressoAte: 9999, componentes: h.matriz!.componentes }))
     return {
       ...base,
@@ -87,7 +92,7 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
 
   const sub = [
     curso.curso.trim() ? `${curso.curso.trim()}${curso.sigla.trim() ? ' · ' + curso.sigla.trim().toUpperCase() : ''}` : 'Instituição, curso, habilitações',
-    passo > 1 ? `${base.config.turnos.filter(t => turnosUsados.includes(t.id)).map(t => t.nome).join(', ')} · ${niveis} períodos` : 'Turnos, períodos, CH mínima',
+    passo > 1 ? `${formato.formato === 'modular' ? 'Modular · ' : ''}${base.config.turnos.filter(t => turnosUsados.includes(t.id)).map(t => t.nome).join(', ')} · ${niveis} períodos` : 'Semestral ou modular, turnos, CH mínima',
     passo > 2 ? `${habs.filter(h => h.matriz).length} de ${habs.length} importada${habs.length === 1 ? '' : 's'}` : 'PDF do Sigaa ou .csv',
     passo > 3 ? `${ano}.${periodo} · ${turmas.length} turma${turmas.length === 1 ? '' : 's'}` : 'Quais ingressos têm aula',
     passo > 4 ? `${docentes.length} docente${docentes.length === 1 ? '' : 's'}` : 'Cole a lista de nomes',
@@ -97,7 +102,8 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
   const contagem = docentes.reduce((m, d) => m.set(norm2(d.nome), (m.get(norm2(d.nome)) ?? 0) + 1), new Map<string, number>())
   const duplicados = [...contagem].filter(([, n]) => n > 1).map(([k]) => docentes.find(d => norm2(d.nome) === k)!.nome)
   const diasUsados = (sabado ? base.config.dias : base.config.dias.filter(d => !/s[áa]bado/i.test(d)))
-  const ex = Math.round(60 / (chAula || 15)), exMin = Math.round(chMin / (chAula || 15))
+  const porAula = formato.formato === 'modular' ? formato.semanasLetivas : chAula || 15
+  const ex = Math.round(60 / porAula), exMin = Math.round(chMin / porAula)
   const [arrastando, setArrastando] = useState<number | null>(null)
   const turnosSel = base.config.turnos.filter(t => turnosUsados.includes(t.id))
   useEffect(() => {
@@ -166,6 +172,8 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
             </>}
 
             {passo === 1 && <>
+              <div className="assist-rot">Como o curso se organiza</div>
+              <CamposFormato valor={formato} mudar={setFormato} />
               <div className="assist-rot">Turnos em que o curso tem aula</div>
               <div className="assist-turnos">
                 {base.config.turnos.map(t => {
@@ -192,7 +200,7 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
               <div className="assist-rot">Regras de carga horária</div>
               <div className="linha">
                 <Campo rotulo="Períodos do curso"><input className="inp num" type="number" min={1} max={14} value={niveis} onChange={e => setNiveis(+e.target.value || 8)} /></Campo>
-                <Campo rotulo="Horas por aula semanal"><input className="inp num" type="number" min={1} value={chAula} onChange={e => setChAula(+e.target.value || 15)} /></Campo>
+                {formato.formato !== 'modular' && <Campo rotulo="Horas por aula semanal"><input className="inp num" type="number" min={1} value={chAula} onChange={e => setChAula(+e.target.value || 15)} /></Campo>}
                 <Campo rotulo="CH mínima de ensino do docente"><input className="inp num" type="number" min={0} value={chMin} onChange={e => setChMin(+e.target.value || 0)} /></Campo>
               </div>
               <div className="assist-exemplo">
@@ -241,16 +249,16 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
                 <div key={h.id}>
                   <div className="assist-rot">{h.nome}</div>
                   <div className="assist-ingressos">
-                    {anosPossiveis.map(a => {
-                      const on = ingressosDe(h.id).includes(a); const p = (ano - a) * 2 + periodo
-                      return <button key={a} type="button" className={`ingresso ${on ? 'on' : ''} ${p > niveis ? 'fora' : ''}`} aria-pressed={on} onClick={() => alternarIngresso(h.id, a)}><b>Ingresso {a}</b><small>{p > niveis ? 'além do último período' : `${p}º período`}</small>{on && <i>✓</i>}</button>
+                    {entradasPossiveis.map(x => {
+                      const on = ingressosDe(h.id).includes(x.k); const p = x.periodo
+                      return <button key={x.k} type="button" className={`ingresso ${on ? 'on' : ''} ${p > niveis ? 'fora' : ''}`} aria-pressed={on} onClick={() => alternarIngresso(h.id, x.k)}><b>Ingresso {rotuloIngresso(cfgFormato, x)}</b><small>{p > niveis ? 'além do último período' : `${p}º período`}</small>{on && <i>✓</i>}</button>
                     })}
                   </div>
                 </div>
               ))}
               <div className="assist-gerado">
                 <div><b>Turmas que vão aparecer na grade</b><span className="muted">{turmas.length}</span></div>
-                <div className="assist-chips">{[...turmas].sort((a, b) => b.ingresso - a.ingresso).map(t => <span key={t.id} className="turma-chip"><i style={{ background: PALETA_TURMAS[((t.ingresso % PALETA_TURMAS.length) + PALETA_TURMAS.length) % PALETA_TURMAS.length][0] }} />T{t.ingresso} {habs.find(h => h.id === t.habilitacao)?.abrev || habs.find(h => h.id === t.habilitacao)?.nome} · {(ano - t.ingresso) * 2 + periodo}º</span>)}</div>
+                <div className="assist-chips">{[...turmas].sort(ordemTurmas).map(t => <span key={t.id} className="turma-chip"><i style={{ background: corTurma(cfgFormato, t).forte }} />T{rotuloIngresso(cfgFormato, t)} {habs.find(h => h.id === t.habilitacao)?.abrev || habs.find(h => h.id === t.habilitacao)?.nome} · {periodoNoSemestre(ano, periodo, t.ingresso, t.entrada)}º</span>)}</div>
                 {turmas.length === 0 && <span className="muted">Nenhuma turma marcada.</span>}
               </div>
             </>}
@@ -276,7 +284,8 @@ export function Assistente({ base, onConcluir, onPular, onFechar }: { base: Proj
                 {([
                   ['Curso', `${curso.curso}${curso.sigla ? ` (${curso.sigla.toUpperCase()})` : ''} · ${curso.instituicao}${curso.unidade ? ` · ${curso.unidade}` : ''}`, 0],
                   ['Habilitações', habs.map(h => h.nome + (h.coordenador ? ` (coord. ${h.coordenador})` : '')).join(' · ') || '—', 0],
-                  ['Turnos e regras', `${turnosSel.map(t => t.nome).join(', ')}${sabado ? ', com sábado' : ''} · ${niveis} períodos · ${chAula}h por aula semanal · mínimo de ${chMin}h`, 1],
+                  ['Formato', resumoFormato(formato), 1],
+                  ['Turnos e regras', `${turnosSel.map(t => t.nome).join(', ')}${sabado ? ', com sábado' : ''} · ${niveis} períodos · ${formato.formato === 'modular' ? '' : `${chAula}h por aula semanal · `}mínimo de ${chMin}h`, 1],
                   ['Matrizes', habs.filter(h => h.matriz).map(h => `${h.nome}: ${h.matriz!.componentes.length} componentes`).join(' · ') || 'nenhuma (importe depois em Configurações)', 2],
                   ['Semestre', `${ano}.${periodo} com ${turmas.length} turma${turmas.length === 1 ? '' : 's'}`, 3],
                   ['Docentes', docentes.length ? `${docentes.length}${duplicados.length ? ` · ${duplicados.length} repetido${duplicados.length > 1 ? 's' : ''}` : ''}` : 'nenhum (cadastre depois na aba Docentes)', 4],

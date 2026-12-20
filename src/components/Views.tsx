@@ -6,6 +6,7 @@ import { gerarHorarioDocentePdf, gerarPdf, gerarQuadroDepartamentoPdf } from '..
 import { baixar } from '../lib/storage'
 import { Campo, Modal, Vazio } from './ui'
 import { GradeTabela, type Preset } from './Grade'
+import { aulasNaSemana, coincidem, datasValidas, gruposSimultaneos, moduloDe, ordemTurmas, periodoDaAula, rotuloIngresso } from '../lib/modular'
 import { Icone } from './Icones'
 
 type MudarSem = (fn: (s: Semestre, p: Projeto) => void) => void
@@ -23,12 +24,12 @@ function HorarioDocenteModal({ proj, sem, docente: d, onFechar, onEditar, irPara
   const turnos = c.turnos.filter(tn => naGrade.some(a => a.horarios.some(h => tn.slots.some(sl => h.endsWith('-' + sl.id))))).map(t => t.id)
   // choques: a mesma célula ocupada por dois componentes diferentes do docente
   const conflitos = useMemo(() => {
-    const vistos = new Map<string, number>()
-    for (const a of naGrade) for (const h of new Set(a.horarios)) vistos.set(h, (vistos.get(h) ?? 0) + 1)
-    return new Set([...vistos].filter(([, n]) => n > 1).map(([h]) => h))
-  }, [naGrade])
+    const vistos = new Map<string, Aula[]>()
+    for (const a of naGrade) for (const h of new Set(a.horarios)) vistos.set(h, [...(vistos.get(h) ?? []), a])
+    return new Set([...vistos].filter(([, as]) => gruposSimultaneos(c, as).length).map(([h]) => h))
+  }, [naGrade, c])
   const emChoque = new Set(naGrade.filter(a => a.horarios.some(h => conflitos.has(h))).map(a => a.id))
-  const slotsSemana = new Set(naGrade.flatMap(a => a.horarios)).size
+  const slotsSemana = aulasNaSemana(c, naGrade)
   const diasIdx = c.dias.map((_, i) => i).filter(i => naGrade.some(a => a.horarios.some(h => h.startsWith(i + '-'))))
   const turnosNomes = c.turnos.filter(t => turnos.includes(t.id)).map(t => t.nome.toLowerCase())
   const graduacao = itens.reduce((t, i) => t + i.ch, 0)
@@ -46,7 +47,7 @@ function HorarioDocenteModal({ proj, sem, docente: d, onFechar, onEditar, irPara
 
   const resumo = [
     `${nome} — horário ${sem.rotulo} (${c.sigla || c.curso})`,
-    ...itens.map(({ aula: a, ch }) => `${a.codigo} ${a.nome} · ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')} · ${ch}h · ${a.moduloLivre ? 'módulo livre' : resumoHorarios(c, a.horarios) || 'sem horário'}`),
+    ...itens.map(({ aula: a, ch }) => `${a.codigo} ${a.nome} · ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')} · ${ch}h · ${a.moduloLivre ? 'módulo livre' : resumoHorarios(c, a.horarios) || 'sem horário'}${moduloDe(c, a) ? ` · ${periodoDaAula(c, a, true)}` : ''}`),
     `Total no curso: ${graduacao}h`,
   ].join('\n')
   const copiar = async () => { try { await navigator.clipboard.writeText(resumo); setCopiado(true); setTimeout(() => setCopiado(false), 1800) } catch { /* sem permissão de área de transferência */ } }
@@ -93,7 +94,7 @@ function HorarioDocenteModal({ proj, sem, docente: d, onFechar, onEditar, irPara
           {itens.map(({ aula: a, ch }) => (
             <div key={a.id} className={`hd-comp ${emChoque.has(a.id) ? 'choque' : ''}`}>
               <div className="hd-comp-l1"><i style={{ background: cor(a) }} /><span className="mono muted">{a.codigo}</span><b>{a.nome}</b><span className="num">{ch}h</span></div>
-              <div className="muted hd-comp-l2">{a.turmas.map(x => turmaCurta(c, x)).join(' + ')}{a.turmas[0] && sem.turmas.find(t => t.id === a.turmas[0]) ? ` · ${periodoDaTurma(sem, sem.turmas.find(t => t.id === a.turmas[0])!)}º` : ''} · {a.moduloLivre ? 'módulo livre' : resumoHorarios(c, a.horarios) || <span className="warn">sem horário</span>}</div>
+              <div className="muted hd-comp-l2">{a.turmas.map(x => turmaCurta(c, x)).join(' + ')}{a.turmas[0] && sem.turmas.find(t => t.id === a.turmas[0]) ? ` · ${periodoDaTurma(sem, sem.turmas.find(t => t.id === a.turmas[0])!)}º` : ''} · {a.moduloLivre ? 'módulo livre' : resumoHorarios(c, a.horarios) || <span className="warn">sem horário</span>}{moduloDe(c, a) ? <b> · {periodoDaAula(c, a)}</b> : null}</div>
               {a.alocacao.length > 1 && <div className="muted hd-comp-l2">com {a.alocacao.filter(x => x.docente !== d.id).map(x => nomeDocente(proj.docentes.find(y => y.id === x.docente))).join(', ')}</div>}
               {a.turmas[0] && <button className="lnk" onClick={() => irPara(a.turmas[0], a.id)}>Ver na grade →</button>}
             </div>
@@ -143,7 +144,7 @@ export function DocentesView({ proj, sem, mudar, mudarSem, irPara }: { proj: Pro
   const escala = Math.ceil(maior / 60) * 60
   const pct = (v: number) => `${Math.min(100, (v / escala) * 100)}%`
   const marcas = Array.from({ length: escala / 60 + 1 }, (_, i) => i * 60)
-  const turmasUsadas = sem.turmas.filter(t => sem.aulas.some(a => a.turmas[0] === t.id && a.alocacao.length)).sort((a, b) => b.ingresso - a.ingresso)
+  const turmasUsadas = sem.turmas.filter(t => sem.aulas.some(a => a.turmas[0] === t.id && a.alocacao.length)).sort(ordemTurmas)
   const corAula = (a: Aula) => { const t = sem.turmas.find(x => x.id === a.turmas[0]); return t ? corTurma(c, t) : null }
   const inpFuncao = (id: string, nome: string) => <input className="inp" style={{ width: 150 }} aria-label={`Função de ${nome}`} value={sem.funcoes?.[id] ?? ''} placeholder="—" onChange={e => mudarSem(s => { s.funcoes = { ...s.funcoes, [id]: e.target.value } })} />
   const inpPos = (id: string, nome: string, v: number) => <input className="inp num" type="number" min={0} step={15} title="CH de ensino na pós-graduação neste semestre" aria-label={`CH na pós-graduação de ${nome}`} value={v || ''} placeholder="—" onChange={e => mudarSem(s => { s.chPos = { ...s.chPos, [id]: +e.target.value } })} />
@@ -347,7 +348,7 @@ export function MatrizView({ proj, sem, turmaSel, setTurmaSel, abrirEditor }: { 
   const turma = sem.turmas.find(t => t.id === turmaSel) ?? sem.turmas[0]
   const [soPeriodo, setSoPeriodo] = useState(false)
   if (!turma) return <Vazio titulo="Nenhuma turma neste semestre" texto="Crie as turmas em Configurações → Semestre e turmas. Cada turma usa a matriz do seu ano de ingresso." />
-  const turmas = [...sem.turmas].sort((a, b) => b.ingresso - a.ingresso || a.habilitacao.localeCompare(b.habilitacao))
+  const turmas = [...sem.turmas].sort(ordemTurmas)
   const faltando = (t: typeof turma) => {
     const mt = matrizDaTurma(c, t); if (!mt) return 0
     const p = periodoDaTurma(sem, t)
@@ -387,7 +388,7 @@ export function MatrizView({ proj, sem, turmaSel, setTurmaSel, abrirEditor }: { 
           )
         })}
       </nav>
-      {!m ? <Vazio titulo={`Sem matriz para ${turma.habilitacao} · ingresso ${turma.ingresso}`} texto="Cadastre a matriz curricular em Configurações → Matrizes. Dá para importar do PDF do PPC ou de uma planilha." /> : (
+      {!m ? <Vazio titulo={`Sem matriz para ${turma.habilitacao} · ingresso ${rotuloIngresso(c, turma)}`} texto="Cadastre a matriz curricular em Configurações → Matrizes. Dá para importar do PDF do PPC ou de uma planilha." /> : (
         <section className="bloco percurso">
           <header className="percurso-cab">
             <div>
@@ -606,7 +607,8 @@ export function PendenciasView({ proj, sem, problemas, mudarSem, irPara, irDocen
 // =============== VERSÕES ===============
 type Snap = Versao['snapshot']
 /** pares de componentes em choque (mesma turma ou mesmo docente no mesmo horário) */
-function choquesDe(aulas: Aula[]) {
+function choquesDe(c: Projeto['config'], aulas: Aula[]) {
+  const porId = new Map(aulas.map(a => [a.id, a]))
   const porChave = new Map<string, string[]>()
   for (const a of aulas) {
     if (a.moduloLivre) continue
@@ -622,6 +624,7 @@ function choquesDe(aulas: Aula[]) {
     const [tipo, quem, ...cel] = k.split(':')
     for (let i = 0; i < u.length; i++) for (let j = i + 1; j < u.length; j++) {
       const [a, b] = [u[i], u[j]].sort()
+      if (!coincidem(c, porId.get(a)!, porId.get(b)!)) continue
       pares.set(`${a}|${b}|${cel.join(':')}`, { a, b, cel: cel.join(':'), ...(tipo === 'd' ? { docente: quem } : { turma: quem }) })
     }
   }
@@ -648,9 +651,9 @@ export function VersoesView({ proj, sem, mudarSem, avisar }: { proj: Projeto; se
   // choques que existem no destino e não existiam na origem
   const novosChoques = useMemo(() => {
     if (!snapDe) return []
-    const antes = choquesDe(snapDe.aulas)
-    return [...choquesDe(snapPara.aulas)].filter(([k]) => !antes.has(k)).map(([, v]) => v)
-  }, [snapDe, snapPara])
+    const antes = choquesDe(c, snapDe.aulas)
+    return [...choquesDe(c, snapPara.aulas)].filter(([k]) => !antes.has(k)).map(([, v]) => v)
+  }, [snapDe, snapPara, c])
   const nomeAula = (id: string) => { const a = snapPara.aulas.find(x => x.id === id); return a ? `${a.codigo} ${a.nome}` : id }
   const choquesDaAula = (id: string) => {
     const vs = novosChoques.filter(x => x.a === id || x.b === id)
@@ -840,13 +843,15 @@ export function ExportarView({ proj, sem, avisar, salvarArquivo, arquivo }: { pr
       <button className="btn" disabled={!!gerando} onClick={() => gerar(chave + '-pdf', pdf, nome + '.pdf', ok)}><Icone nome="instalar" />{gerando === chave + '-pdf' ? 'Gerando…' : 'PDF'}</button>
     </div>
   )
-  const cores = [...sem.turmas].sort((a, b) => b.ingresso - a.ingresso).map(t => corTurma(c, t).forte).filter((x, i, arr) => arr.indexOf(x) === i)
+  const cores = [...sem.turmas].sort(ordemTurmas).map(t => corTurma(c, t).forte).filter((x, i, arr) => arr.indexOf(x) === i)
   const semCoord = c.habilitacoes.filter(h => !h.coordenador)
   const externos = new Set(sem.aulas.flatMap(a => a.alocacao.map(x => x.docente)).filter(id => proj.docentes.find(d => d.id === id)?.vinculo === 'externo')).size
   const docentesCurso = proj.docentes.filter(d => d.vinculo === 'curso').length
+  const semDatas = sem.aulas.filter(a => { const m = moduloDe(c, a); return m && !datasValidas(m) }).length
 
   return (
     <div className="secao doc-pag">
+      {semDatas > 0 && <div className="aviso-box">{semDatas} módulo{semDatas > 1 ? 's ainda não têm' : ' ainda não tem'} início e fim. Nos documentos, o período sai como “datas a definir”. Informe em Grade → Datas dos módulos.</div>}
       <div className="doc-cards">
         <article className="bloco doc-card">
           <Miniatura tipo="grade" cores={cores} />
@@ -923,7 +928,7 @@ export function ExportarView({ proj, sem, avisar, salvarArquivo, arquivo }: { pr
             <thead><tr><th>Código</th><th>Componente</th><th>Turmas</th><th>Horário</th><th>Docentes</th></tr></thead>
             <tbody>{[...sem.aulas].sort((a, b) => a.codigo.localeCompare(b.codigo)).map(a => (
               <tr key={a.id}><td className="mono">{a.codigo}</td><td>{a.nome} <span className="muted num">{a.ch}h</span></td><td>{a.turmas.map(x => turmaCurta(c, x)).join(' + ')}</td>
-                <td className="muted" style={{ fontSize: 13 }}>{a.moduloLivre ? 'Módulo livre' : resumoHorarios(c, a.horarios) || '—'}</td>
+                <td className="muted" style={{ fontSize: 13 }}>{a.moduloLivre ? 'Módulo livre' : resumoHorarios(c, a.horarios) || '—'}{moduloDe(c, a) && <div>{periodoDaAula(c, a, true)}</div>}</td>
                 <td>{a.alocacao.map(x => `${nomeDocente(proj.docentes.find(d => d.id === x.docente))}${a.alocacao.length > 1 ? ` (${x.ch}h)` : ''}`).join(', ') || <span style={{ color: 'var(--warn)' }}>A definir</span>}</td></tr>
             ))}</tbody>
           </table></div>

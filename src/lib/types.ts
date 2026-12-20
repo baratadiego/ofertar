@@ -23,6 +23,12 @@ export interface Matriz {
 }
 
 export interface Config {
+  /** semestral (padrão): todo componente dura o semestre; modular: módulos com início e fim (ex.: Medicina) */
+  formato?: 'semestral' | 'modular'
+  /** entradas de turma por ano: 1 (padrão) ou 2 (1º e 2º semestre) */
+  entradas?: 1 | 2
+  /** semanas letivas do semestre, para os componentes de semestre todo num curso modular (padrão: 18) */
+  semanasLetivas?: number
   instituicao: string
   unidade?: string // departamento/colegiado impresso no cabeçalho dos documentos
   quadroDepartamento?: { cabecalho: string; orientacoes: string } // quadro de ofertas enviado ao Departamento
@@ -52,6 +58,8 @@ export interface Docente {
 export interface Turma {
   id: string
   ingresso: number
+  /** 2 = entrada de 2º semestre; ausente ou 1 = entrada única ou de 1º semestre */
+  entrada?: 1 | 2
   habilitacao: string
   nota: string
   cor?: string // cor do quadro da turma (hex, ex.: #1E7F4C)
@@ -72,6 +80,8 @@ export interface Aula {
   colegiado: string
   optativa: boolean
   obs: string
+  /** módulo com início e fim (AAAA-MM-DD, vazio = a definir); ausente = dura o semestre todo. Só vale em curso modular. */
+  modulo?: { inicio: string; fim: string }
 }
 
 export interface Pendencia { id: string; texto: string; feito: boolean }

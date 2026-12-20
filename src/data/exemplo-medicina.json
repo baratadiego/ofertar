@@ -1,0 +1,2103 @@
+{
+ "formato": "ofertas-curso/1",
+ "config": {
+  "instituicao": "Universidade Exemplo",
+  "unidade": "Departamento de Ciências da Saúde",
+  "curso": "Medicina",
+  "sigla": "MED",
+  "formato": "modular",
+  "entradas": 2,
+  "semanasLetivas": 18,
+  "habilitacoes": [
+   {
+    "id": "MED",
+    "nome": "Bacharelado",
+    "abrev": "",
+    "coordenador": "Ana Paula Moreira (exemplo)"
+   }
+  ],
+  "niveis": 8,
+  "chPorAulaSemanal": 15,
+  "chMinimaEnsino": 120,
+  "dias": [
+   "2ª feira",
+   "3ª feira",
+   "4ª feira",
+   "5ª feira",
+   "6ª feira"
+  ],
+  "turnos": [
+   {
+    "id": "M",
+    "nome": "Manhã",
+    "slots": [
+     {
+      "id": "M1",
+      "inicio": "08:00",
+      "fim": "09:00"
+     },
+     {
+      "id": "M2",
+      "inicio": "09:00",
+      "fim": "10:00"
+     },
+     {
+      "id": "M3",
+      "inicio": "10:00",
+      "fim": "11:00"
+     },
+     {
+      "id": "M4",
+      "inicio": "11:00",
+      "fim": "12:00"
+     }
+    ]
+   },
+   {
+    "id": "T",
+    "nome": "Tarde",
+    "slots": [
+     {
+      "id": "T1",
+      "inicio": "14:00",
+      "fim": "15:00"
+     },
+     {
+      "id": "T2",
+      "inicio": "15:00",
+      "fim": "16:00"
+     },
+     {
+      "id": "T3",
+      "inicio": "16:00",
+      "fim": "17:00"
+     },
+     {
+      "id": "T4",
+      "inicio": "17:00",
+      "fim": "18:00"
+     },
+     {
+      "id": "T5",
+      "inicio": "18:00",
+      "fim": "19:00"
+     }
+    ]
+   }
+  ],
+  "matrizes": [
+   {
+    "id": "mMED",
+    "habilitacao": "MED",
+    "nome": "Medicina – currículo de exemplo",
+    "ingressoDe": 2020,
+    "ingressoAte": 9999,
+    "componentes": [
+     {
+      "codigo": "MED101",
+      "nome": "Introdução ao Estudo da Medicina",
+      "ch": 90,
+      "nivel": 1,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED102",
+      "nome": "Concepção e Formação do Ser Humano",
+      "ch": 105,
+      "nivel": 1,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED103",
+      "nome": "Metabolismo",
+      "ch": 120,
+      "nivel": 1,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "IESC101",
+      "nome": "Interação Ensino, Serviço e Comunidade I",
+      "ch": 135,
+      "nivel": 1,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "HCB101",
+      "nome": "Habilidades Clínicas e Bioética I",
+      "ch": 135,
+      "nivel": 1,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED104",
+      "nome": "Funções Biológicas",
+      "ch": 120,
+      "nivel": 2,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED105",
+      "nome": "Mecanismos de Agressão e Defesa",
+      "ch": 105,
+      "nivel": 2,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED106",
+      "nome": "Abrangência das Ações de Saúde",
+      "ch": 90,
+      "nivel": 2,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "IESC102",
+      "nome": "Interação Ensino, Serviço e Comunidade II",
+      "ch": 135,
+      "nivel": 2,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "HCB102",
+      "nome": "Habilidades Clínicas e Bioética II",
+      "ch": 135,
+      "nivel": 2,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED201",
+      "nome": "Nascimento, Crescimento e Desenvolvimento",
+      "ch": 90,
+      "nivel": 3,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED202",
+      "nome": "Percepção, Consciência e Emoção",
+      "ch": 105,
+      "nivel": 3,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED203",
+      "nome": "Processo de Envelhecimento",
+      "ch": 120,
+      "nivel": 3,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "IESC201",
+      "nome": "Interação Ensino, Serviço e Comunidade III",
+      "ch": 135,
+      "nivel": 3,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "HCB201",
+      "nome": "Habilidades Clínicas e Bioética III",
+      "ch": 135,
+      "nivel": 3,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED204",
+      "nome": "Proliferação Celular",
+      "ch": 120,
+      "nivel": 4,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED205",
+      "nome": "Saúde da Mulher e Sexualidade Humana",
+      "ch": 105,
+      "nivel": 4,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED206",
+      "nome": "Doenças e Meio Ambiente",
+      "ch": 90,
+      "nivel": 4,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "IESC202",
+      "nome": "Interação Ensino, Serviço e Comunidade IV",
+      "ch": 135,
+      "nivel": 4,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "HCB202",
+      "nome": "Habilidades Clínicas e Bioética IV",
+      "ch": 135,
+      "nivel": 4,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED301",
+      "nome": "Dor",
+      "ch": 90,
+      "nivel": 5,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED302",
+      "nome": "Dor Abdominal, Diarreia e Icterícia",
+      "ch": 105,
+      "nivel": 5,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED303",
+      "nome": "Febre, Inflamação e Infecção",
+      "ch": 120,
+      "nivel": 5,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "IESC301",
+      "nome": "Interação Ensino, Serviço e Comunidade V",
+      "ch": 135,
+      "nivel": 5,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "HCB301",
+      "nome": "Habilidades Clínicas e Bioética V",
+      "ch": 135,
+      "nivel": 5,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED304",
+      "nome": "Problemas Mentais e de Comportamento",
+      "ch": 120,
+      "nivel": 6,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED305",
+      "nome": "Perda de Sangue",
+      "ch": 105,
+      "nivel": 6,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED306",
+      "nome": "Fadiga, Perda de Peso e Anemias",
+      "ch": 90,
+      "nivel": 6,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "IESC302",
+      "nome": "Interação Ensino, Serviço e Comunidade VI",
+      "ch": 135,
+      "nivel": 6,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "HCB302",
+      "nome": "Habilidades Clínicas e Bioética VI",
+      "ch": 135,
+      "nivel": 6,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED401",
+      "nome": "Locomoção",
+      "ch": 90,
+      "nivel": 7,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED402",
+      "nome": "Dispneia, Dor Torácica e Edemas",
+      "ch": 105,
+      "nivel": 7,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED403",
+      "nome": "Distúrbios Sensoriais e Motores",
+      "ch": 120,
+      "nivel": 7,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "IESC401",
+      "nome": "Interação Ensino, Serviço e Comunidade VII",
+      "ch": 135,
+      "nivel": 7,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "HCB401",
+      "nome": "Habilidades Clínicas e Bioética VII",
+      "ch": 135,
+      "nivel": 7,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED404",
+      "nome": "Desordens Nutricionais e Metabólicas",
+      "ch": 120,
+      "nivel": 8,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED405",
+      "nome": "Manifestações Externas das Doenças",
+      "ch": 105,
+      "nivel": 8,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "MED406",
+      "nome": "Emergências",
+      "ch": 90,
+      "nivel": 8,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "IESC402",
+      "nome": "Interação Ensino, Serviço e Comunidade VIII",
+      "ch": 135,
+      "nivel": 8,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "HCB402",
+      "nome": "Habilidades Clínicas e Bioética VIII",
+      "ch": 135,
+      "nivel": 8,
+      "natureza": "obrigatoria"
+     }
+    ]
+   }
+  ],
+  "quadroDepartamento": {
+   "cabecalho": "UNIVERSIDADE EXEMPLO\nPRÓ-REITORIA DE ENSINO DE GRADUAÇÃO\nDEPARTAMENTO DE CIÊNCIAS DA SAÚDE",
+   "orientacoes": "O horário 3M1234 significa: 3 (terça-feira), M (manhã), 1º ao 4º horário.\nA carga horária do docente não pode ser maior que a do componente."
+  }
+ },
+ "docentes": [
+  {
+   "id": "d0",
+   "nome": "Ana Paula Moreira (exemplo)",
+   "curto": "Ana Paula",
+   "tratamento": "Profa.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d1",
+   "nome": "Bruno Tavares (exemplo)",
+   "curto": "Bruno",
+   "tratamento": "Prof.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d2",
+   "nome": "Carla Mendes (exemplo)",
+   "curto": "Carla",
+   "tratamento": "Profa.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d3",
+   "nome": "Eduardo Pinheiro (exemplo)",
+   "curto": "Eduardo",
+   "tratamento": "Prof.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d4",
+   "nome": "Fernanda Castro (exemplo)",
+   "curto": "Fernanda",
+   "tratamento": "Profa.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d5",
+   "nome": "Gustavo Almeida (exemplo)",
+   "curto": "Gustavo",
+   "tratamento": "Prof.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d6",
+   "nome": "Daniela Rocha (exemplo)",
+   "curto": "Daniela",
+   "tratamento": "Profa.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d7",
+   "nome": "Igor Nascimento (exemplo)",
+   "curto": "Igor",
+   "tratamento": "Prof.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d8",
+   "nome": "Marcelo Viana (exemplo)",
+   "curto": "Marcelo",
+   "tratamento": "Prof.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d9",
+   "nome": "Patrícia Gomes (exemplo)",
+   "curto": "Patrícia",
+   "tratamento": "Profa.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d10",
+   "nome": "Rafael Teles (exemplo)",
+   "curto": "Rafael",
+   "tratamento": "Prof.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d11",
+   "nome": "Sílvia Barreto (exemplo)",
+   "curto": "Sílvia",
+   "tratamento": "Profa.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d12",
+   "nome": "Tadeu Lobato (exemplo)",
+   "curto": "Tadeu",
+   "tratamento": "Prof.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d13",
+   "nome": "Vera Pantoja (exemplo)",
+   "curto": "Vera",
+   "tratamento": "Profa.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d14",
+   "nome": "Helena Duarte (exemplo)",
+   "curto": "Helena",
+   "tratamento": "Profa.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  },
+  {
+   "id": "d15",
+   "nome": "Juliana Prado (exemplo)",
+   "curto": "Juliana",
+   "tratamento": "Profa.",
+   "vinculo": "curso",
+   "situacao": "ativo",
+   "obs": ""
+  }
+ ],
+ "semestres": [
+  {
+   "id": "2027-1",
+   "rotulo": "2027.1",
+   "ano": 2027,
+   "periodo": 1,
+   "status": "Em elaboração",
+   "turmas": [
+    {
+     "id": "2027-MED",
+     "ingresso": 2027,
+     "habilitacao": "MED",
+     "nota": "Quarta-feira: área verde (estudo livre ou reposição)."
+    },
+    {
+     "id": "2026.2-MED",
+     "ingresso": 2026,
+     "habilitacao": "MED",
+     "nota": "Quarta-feira: área verde (estudo livre ou reposição).",
+     "entrada": 2
+    },
+    {
+     "id": "2026-MED",
+     "ingresso": 2026,
+     "habilitacao": "MED",
+     "nota": "Quarta-feira: área verde (estudo livre ou reposição)."
+    },
+    {
+     "id": "2025.2-MED",
+     "ingresso": 2025,
+     "habilitacao": "MED",
+     "nota": "Quarta-feira: área verde (estudo livre ou reposição).",
+     "entrada": 2
+    },
+    {
+     "id": "2025-MED",
+     "ingresso": 2025,
+     "habilitacao": "MED",
+     "nota": "Quarta-feira: área verde (estudo livre ou reposição)."
+    },
+    {
+     "id": "2024.2-MED",
+     "ingresso": 2024,
+     "habilitacao": "MED",
+     "nota": "Quarta-feira: área verde (estudo livre ou reposição).",
+     "entrada": 2
+    },
+    {
+     "id": "2024-MED",
+     "ingresso": 2024,
+     "habilitacao": "MED",
+     "nota": "Quarta-feira: área verde (estudo livre ou reposição)."
+    },
+    {
+     "id": "2023.2-MED",
+     "ingresso": 2023,
+     "habilitacao": "MED",
+     "nota": "Quarta-feira: área verde (estudo livre ou reposição).",
+     "entrada": 2
+    }
+   ],
+   "aulas": [
+    {
+     "id": "m001",
+     "codigo": "MED101",
+     "nome": "Introdução ao Estudo da Medicina",
+     "ch": 90,
+     "turmas": [
+      "2027-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d0",
+       "ch": 36
+      },
+      {
+       "docente": "d1",
+       "ch": 36
+      },
+      {
+       "docente": "d2",
+       "ch": 36
+      },
+      {
+       "docente": "d3",
+       "ch": 18
+      },
+      {
+       "docente": "d4",
+       "ch": 18
+      },
+      {
+       "docente": "d5",
+       "ch": 18
+      }
+     ],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-03-01",
+      "fim": "2027-04-02"
+     }
+    },
+    {
+     "id": "m002",
+     "codigo": "MED102",
+     "nome": "Concepção e Formação do Ser Humano",
+     "ch": 105,
+     "turmas": [
+      "2027-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d0",
+       "ch": 42
+      },
+      {
+       "docente": "d1",
+       "ch": 42
+      },
+      {
+       "docente": "d2",
+       "ch": 42
+      },
+      {
+       "docente": "d3",
+       "ch": 21
+      },
+      {
+       "docente": "d4",
+       "ch": 21
+      },
+      {
+       "docente": "d5",
+       "ch": 21
+      }
+     ],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-04-05",
+      "fim": "2027-05-14"
+     }
+    },
+    {
+     "id": "m003",
+     "codigo": "MED103",
+     "nome": "Metabolismo",
+     "ch": 120,
+     "turmas": [
+      "2027-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d0",
+       "ch": 48
+      },
+      {
+       "docente": "d1",
+       "ch": 48
+      },
+      {
+       "docente": "d2",
+       "ch": 48
+      },
+      {
+       "docente": "d3",
+       "ch": 24
+      },
+      {
+       "docente": "d4",
+       "ch": 24
+      },
+      {
+       "docente": "d5",
+       "ch": 24
+      }
+     ],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-05-17",
+      "fim": "2027-07-02"
+     }
+    },
+    {
+     "id": "m004",
+     "codigo": "IESC101",
+     "nome": "Interação Ensino, Serviço e Comunidade I",
+     "ch": 135,
+     "turmas": [
+      "2027-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d6",
+       "ch": 135
+      }
+     ],
+     "horarios": [
+      "0-M1",
+      "0-M2",
+      "0-M3",
+      "0-M4",
+      "3-M1",
+      "3-M2",
+      "3-M3",
+      "3-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m005",
+     "codigo": "HCB101",
+     "nome": "Habilidades Clínicas e Bioética I",
+     "ch": 135,
+     "turmas": [
+      "2027-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d7",
+       "ch": 135
+      }
+     ],
+     "horarios": [
+      "1-M1",
+      "1-M2",
+      "1-M3",
+      "1-M4",
+      "4-M1",
+      "4-M2",
+      "4-M3",
+      "4-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m006",
+     "codigo": "MED104",
+     "nome": "Funções Biológicas",
+     "ch": 120,
+     "turmas": [
+      "2026.2-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d8",
+       "ch": 48
+      },
+      {
+       "docente": "d9",
+       "ch": 48
+      },
+      {
+       "docente": "d10",
+       "ch": 48
+      },
+      {
+       "docente": "d11",
+       "ch": 24
+      },
+      {
+       "docente": "d12",
+       "ch": 24
+      },
+      {
+       "docente": "d13",
+       "ch": 24
+      }
+     ],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-03-01",
+      "fim": "2027-04-16"
+     }
+    },
+    {
+     "id": "m007",
+     "codigo": "MED105",
+     "nome": "Mecanismos de Agressão e Defesa",
+     "ch": 105,
+     "turmas": [
+      "2026.2-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d8",
+       "ch": 42
+      },
+      {
+       "docente": "d9",
+       "ch": 42
+      },
+      {
+       "docente": "d10",
+       "ch": 42
+      },
+      {
+       "docente": "d11",
+       "ch": 21
+      },
+      {
+       "docente": "d12",
+       "ch": 21
+      },
+      {
+       "docente": "d13",
+       "ch": 21
+      }
+     ],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-04-19",
+      "fim": "2027-05-28"
+     }
+    },
+    {
+     "id": "m008",
+     "codigo": "MED106",
+     "nome": "Abrangência das Ações de Saúde",
+     "ch": 90,
+     "turmas": [
+      "2026.2-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d8",
+       "ch": 36
+      },
+      {
+       "docente": "d9",
+       "ch": 36
+      },
+      {
+       "docente": "d10",
+       "ch": 36
+      },
+      {
+       "docente": "d11",
+       "ch": 18
+      },
+      {
+       "docente": "d12",
+       "ch": 18
+      },
+      {
+       "docente": "d13",
+       "ch": 18
+      }
+     ],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-05-31",
+      "fim": "2027-07-02"
+     }
+    },
+    {
+     "id": "m009",
+     "codigo": "IESC102",
+     "nome": "Interação Ensino, Serviço e Comunidade II",
+     "ch": 135,
+     "turmas": [
+      "2026.2-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d14",
+       "ch": 135
+      }
+     ],
+     "horarios": [
+      "0-M1",
+      "0-M2",
+      "0-M3",
+      "0-M4",
+      "3-M1",
+      "3-M2",
+      "3-M3",
+      "3-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m010",
+     "codigo": "HCB102",
+     "nome": "Habilidades Clínicas e Bioética II",
+     "ch": 135,
+     "turmas": [
+      "2026.2-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d15",
+       "ch": 135
+      }
+     ],
+     "horarios": [
+      "1-M1",
+      "1-M2",
+      "1-M3",
+      "1-M4",
+      "4-M1",
+      "4-M2",
+      "4-M3",
+      "4-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m011",
+     "codigo": "MED201",
+     "nome": "Nascimento, Crescimento e Desenvolvimento",
+     "ch": 90,
+     "turmas": [
+      "2026-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-03-01",
+      "fim": "2027-04-02"
+     }
+    },
+    {
+     "id": "m012",
+     "codigo": "MED202",
+     "nome": "Percepção, Consciência e Emoção",
+     "ch": 105,
+     "turmas": [
+      "2026-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-04-05",
+      "fim": "2027-05-14"
+     }
+    },
+    {
+     "id": "m013",
+     "codigo": "MED203",
+     "nome": "Processo de Envelhecimento",
+     "ch": 120,
+     "turmas": [
+      "2026-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-05-17",
+      "fim": "2027-07-02"
+     }
+    },
+    {
+     "id": "m014",
+     "codigo": "IESC201",
+     "nome": "Interação Ensino, Serviço e Comunidade III",
+     "ch": 135,
+     "turmas": [
+      "2026-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-M1",
+      "0-M2",
+      "0-M3",
+      "0-M4",
+      "3-M1",
+      "3-M2",
+      "3-M3",
+      "3-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m015",
+     "codigo": "HCB201",
+     "nome": "Habilidades Clínicas e Bioética III",
+     "ch": 135,
+     "turmas": [
+      "2026-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "1-M1",
+      "1-M2",
+      "1-M3",
+      "1-M4",
+      "4-M1",
+      "4-M2",
+      "4-M3",
+      "4-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m016",
+     "codigo": "MED204",
+     "nome": "Proliferação Celular",
+     "ch": 120,
+     "turmas": [
+      "2025.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-03-01",
+      "fim": "2027-04-16"
+     }
+    },
+    {
+     "id": "m017",
+     "codigo": "MED205",
+     "nome": "Saúde da Mulher e Sexualidade Humana",
+     "ch": 105,
+     "turmas": [
+      "2025.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-04-19",
+      "fim": "2027-05-28"
+     }
+    },
+    {
+     "id": "m018",
+     "codigo": "MED206",
+     "nome": "Doenças e Meio Ambiente",
+     "ch": 90,
+     "turmas": [
+      "2025.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-05-31",
+      "fim": "2027-07-02"
+     }
+    },
+    {
+     "id": "m019",
+     "codigo": "IESC202",
+     "nome": "Interação Ensino, Serviço e Comunidade IV",
+     "ch": 135,
+     "turmas": [
+      "2025.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-M1",
+      "0-M2",
+      "0-M3",
+      "0-M4",
+      "3-M1",
+      "3-M2",
+      "3-M3",
+      "3-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m020",
+     "codigo": "HCB202",
+     "nome": "Habilidades Clínicas e Bioética IV",
+     "ch": 135,
+     "turmas": [
+      "2025.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "1-M1",
+      "1-M2",
+      "1-M3",
+      "1-M4",
+      "4-M1",
+      "4-M2",
+      "4-M3",
+      "4-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m021",
+     "codigo": "MED301",
+     "nome": "Dor",
+     "ch": 90,
+     "turmas": [
+      "2025-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-03-01",
+      "fim": "2027-04-02"
+     }
+    },
+    {
+     "id": "m022",
+     "codigo": "MED302",
+     "nome": "Dor Abdominal, Diarreia e Icterícia",
+     "ch": 105,
+     "turmas": [
+      "2025-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-04-05",
+      "fim": "2027-05-14"
+     }
+    },
+    {
+     "id": "m023",
+     "codigo": "MED303",
+     "nome": "Febre, Inflamação e Infecção",
+     "ch": 120,
+     "turmas": [
+      "2025-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-05-17",
+      "fim": "2027-07-02"
+     }
+    },
+    {
+     "id": "m024",
+     "codigo": "IESC301",
+     "nome": "Interação Ensino, Serviço e Comunidade V",
+     "ch": 135,
+     "turmas": [
+      "2025-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-M1",
+      "0-M2",
+      "0-M3",
+      "0-M4",
+      "3-M1",
+      "3-M2",
+      "3-M3",
+      "3-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m025",
+     "codigo": "HCB301",
+     "nome": "Habilidades Clínicas e Bioética V",
+     "ch": 135,
+     "turmas": [
+      "2025-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "1-M1",
+      "1-M2",
+      "1-M3",
+      "1-M4",
+      "4-M1",
+      "4-M2",
+      "4-M3",
+      "4-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m026",
+     "codigo": "MED304",
+     "nome": "Problemas Mentais e de Comportamento",
+     "ch": 120,
+     "turmas": [
+      "2024.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-03-01",
+      "fim": "2027-04-16"
+     }
+    },
+    {
+     "id": "m027",
+     "codigo": "MED305",
+     "nome": "Perda de Sangue",
+     "ch": 105,
+     "turmas": [
+      "2024.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-04-19",
+      "fim": "2027-05-28"
+     }
+    },
+    {
+     "id": "m028",
+     "codigo": "MED306",
+     "nome": "Fadiga, Perda de Peso e Anemias",
+     "ch": 90,
+     "turmas": [
+      "2024.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-05-31",
+      "fim": "2027-07-02"
+     }
+    },
+    {
+     "id": "m029",
+     "codigo": "IESC302",
+     "nome": "Interação Ensino, Serviço e Comunidade VI",
+     "ch": 135,
+     "turmas": [
+      "2024.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-M1",
+      "0-M2",
+      "0-M3",
+      "0-M4",
+      "3-M1",
+      "3-M2",
+      "3-M3",
+      "3-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m030",
+     "codigo": "HCB302",
+     "nome": "Habilidades Clínicas e Bioética VI",
+     "ch": 135,
+     "turmas": [
+      "2024.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "1-M1",
+      "1-M2",
+      "1-M3",
+      "1-M4",
+      "4-M1",
+      "4-M2",
+      "4-M3",
+      "4-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m031",
+     "codigo": "MED401",
+     "nome": "Locomoção",
+     "ch": 90,
+     "turmas": [
+      "2024-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-03-01",
+      "fim": "2027-04-02"
+     }
+    },
+    {
+     "id": "m032",
+     "codigo": "MED402",
+     "nome": "Dispneia, Dor Torácica e Edemas",
+     "ch": 105,
+     "turmas": [
+      "2024-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-04-05",
+      "fim": "2027-05-14"
+     }
+    },
+    {
+     "id": "m033",
+     "codigo": "MED403",
+     "nome": "Distúrbios Sensoriais e Motores",
+     "ch": 120,
+     "turmas": [
+      "2024-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-05-17",
+      "fim": "2027-07-02"
+     }
+    },
+    {
+     "id": "m034",
+     "codigo": "IESC401",
+     "nome": "Interação Ensino, Serviço e Comunidade VII",
+     "ch": 135,
+     "turmas": [
+      "2024-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-M1",
+      "0-M2",
+      "0-M3",
+      "0-M4",
+      "3-M1",
+      "3-M2",
+      "3-M3",
+      "3-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m035",
+     "codigo": "HCB401",
+     "nome": "Habilidades Clínicas e Bioética VII",
+     "ch": 135,
+     "turmas": [
+      "2024-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "1-M1",
+      "1-M2",
+      "1-M3",
+      "1-M4",
+      "4-M1",
+      "4-M2",
+      "4-M3",
+      "4-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m036",
+     "codigo": "MED404",
+     "nome": "Desordens Nutricionais e Metabólicas",
+     "ch": 120,
+     "turmas": [
+      "2023.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-03-01",
+      "fim": "2027-04-16"
+     }
+    },
+    {
+     "id": "m037",
+     "codigo": "MED405",
+     "nome": "Manifestações Externas das Doenças",
+     "ch": 105,
+     "turmas": [
+      "2023.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-04-19",
+      "fim": "2027-05-28"
+     }
+    },
+    {
+     "id": "m038",
+     "codigo": "MED406",
+     "nome": "Emergências",
+     "ch": 90,
+     "turmas": [
+      "2023.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-T1",
+      "0-T2",
+      "0-T3",
+      "0-T4",
+      "1-T1",
+      "1-T2",
+      "1-T3",
+      "1-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
+      "3-T4",
+      "4-T1",
+      "4-T2",
+      "4-T3",
+      "4-T4",
+      "3-T5",
+      "4-T5"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "modulo": {
+      "inicio": "2027-05-31",
+      "fim": "2027-07-02"
+     }
+    },
+    {
+     "id": "m039",
+     "codigo": "IESC402",
+     "nome": "Interação Ensino, Serviço e Comunidade VIII",
+     "ch": 135,
+     "turmas": [
+      "2023.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "0-M1",
+      "0-M2",
+      "0-M3",
+      "0-M4",
+      "3-M1",
+      "3-M2",
+      "3-M3",
+      "3-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m040",
+     "codigo": "HCB402",
+     "nome": "Habilidades Clínicas e Bioética VIII",
+     "ch": 135,
+     "turmas": [
+      "2023.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [
+      "1-M1",
+      "1-M2",
+      "1-M3",
+      "1-M4",
+      "4-M1",
+      "4-M2",
+      "4-M3",
+      "4-M4"
+     ],
+     "moduloLivre": false,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    }
+   ],
+   "chPrevista": {},
+   "chPos": {},
+   "funcoes": {
+    "d0": "Coord. do MED101"
+   },
+   "reducaoPaid": {},
+   "pendencias": [],
+   "ignorados": [],
+   "versoes": [],
+   "atualizadoEm": "2026-12-20T10:00:00-03:00"
+  }
+ ]
+}

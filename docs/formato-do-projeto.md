@@ -18,6 +18,9 @@ Projeto
 | `habilitacoes[]` | `{ id, nome, abrev, coordenador }`. Ex.: `BACH`, `LIC` |
 | `niveis` | Número de períodos do curso |
 | `chPorAulaSemanal` | CH semestral ÷ este valor = aulas por semana (ex.: 15) |
+| `formato` | `modular` para curso em módulos; ausente = semestral |
+| `entradas` | `2` quando entram turmas nos dois semestres; ausente = uma entrada por ano |
+| `semanasLetivas` | Só no modular: semanas do semestre, para os componentes que duram o semestre todo (padrão 18) |
 | `chMinimaEnsino` | CH mínima de ensino por docente no semestre (graduação + pós) |
 | `dias[]` | Rótulos dos dias (ex.: `2ª feira` … `Sábado`) |
 | `turnos[]` | `{ id: "M" \| "T" \| "N", nome, slots: [{ id: "M1", inicio: "07:30", fim: "08:20" }] }` |
@@ -60,6 +63,10 @@ Projeto
 ```
 
 `horarios` usa `dia-slot`: o dia é o índice em `config.dias` (0 = segunda) e o slot é o id em `config.turnos`. No quadro do Departamento, o horário é convertido para o padrão Sigaa: `0-M1…0-M5` → segunda `M12345`.
+
+Em curso modular, o componente que é módulo traz `"modulo": { "inicio": "2027-03-01", "fim": "2027-04-02" }`; em branco (`""`) quer dizer datas a definir. Sem `modulo`, o componente dura o semestre todo. Se o curso volta a ser semestral, as datas ficam no arquivo, mas são ignoradas.
+
+Com duas entradas por ano, a turma do 2º semestre tem `"entrada": 2` e id `2027.2-BACH`; a do 1º semestre continua `2027-BACH`.
 
 ## Matriz em CSV
 

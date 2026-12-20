@@ -53,8 +53,8 @@ function Previa() {
   )
 }
 
-export function BoasVindas({ resumo, onContinuar, onAbrir, onExemplo, onBranco, escuro, alternarTema, instalar }: {
-  resumo: ResumoAbertura | null; onContinuar: () => void; onAbrir: () => void; onExemplo: () => void; onBranco: () => void
+export function BoasVindas({ resumo, onContinuar, onAbrir, onExemplo, onExemploModular, onBranco, escuro, alternarTema, instalar }: {
+  resumo: ResumoAbertura | null; onContinuar: () => void; onAbrir: () => void; onExemplo: () => void; onExemploModular: () => void; onBranco: () => void
   escuro: boolean; alternarTema: () => void; instalar?: () => void
 }) {
   return (
@@ -90,6 +90,7 @@ export function BoasVindas({ resumo, onContinuar, onAbrir, onExemplo, onBranco, 
           <button className="ab-op" onClick={onExemplo}><i><Icone nome="grade" /></i><b>Ver o curso de exemplo</b><span>O curso fictício da prévia ao lado, com a oferta montada.</span></button>
           <button className="ab-op" onClick={onBranco}><i><Icone nome="mais" /></i><b>Começar curso novo</b><span>Assistente em 6 passos: curso, horários, matrizes, turmas, docentes.</span></button>
         </div>
+        <p className="ab-modular">Curso em módulos, como Medicina? <button className="lnk" onClick={onExemploModular}>Ver o exemplo modular</button></p>
         {resumo && <p className="ab-aviso">Abrir o exemplo ou um curso novo substitui o projeto deste navegador: salve o .json antes.</p>}
         <p className="ab-priv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>Os dados ficam neste navegador e no arquivo que você salvar. Nada vai para servidores.</p>
       </div>
