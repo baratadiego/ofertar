@@ -1321,3 +1321,11 @@ pre.papel-memo { font: 13.5px/1.6 "IBM Plex Serif", Georgia, serif; background: 
 .rd-f2 .rd-slot { top: 54px; }
 .rd-f2 .rd-mais { top: 57px; }
 .rd-f2 .rd-turno { top: 58px; transform: translateX(calc(-100% - 8px)); }
+
+/* celular: rótulos dos filtros inteiros e títulos de seção acima da descrição */
+@media (max-width: 760px) {
+  .doc-filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .doc-filtros button span { white-space: normal; }
+  .pend-sec > header, .ver-linha > header { flex-direction: column; align-items: flex-start !important; gap: 2px; }
+  .pend-sec > header h3, .ver-linha > header h3 { white-space: nowrap; }
+}
