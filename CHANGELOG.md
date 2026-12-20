@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 1.4.0 — dezembro de 2026
+
+- **Telas redesenhadas**: Grade, Início, menu lateral com a logo do projeto, tela de abertura e assistente de curso novo ganharam um visual novo. Botão de tema claro/escuro no cabeçalho de todas as telas.
+- **Docentes**: carga de cada docente numa régua comum, com o mínimo e a CH prevista marcados, filtros (abaixo do mínimo, divergem da prevista, prevista em branco, conferem) e cartões de afastados, sem ensino e de outros colegiados. O horário do docente mostra a régua de CH, os componentes e os choques.
+- **Matriz**: percurso da turma período a período, com as obrigatórias do período atual em destaque e o botão **Ofertar nesta turma** nas que faltam.
+- **Pendências**: filtro por tipo, busca, ações em cada item (trocar docente, ofertar, ver na grade) e arquivo dos itens marcados como ciente, com **Desfazer ciente**.
+- **Versões**: linha do tempo dos envios, lista do que mudou com os choques criados, mapa semanal das mudanças por turma e **Copiar lista para o e-mail**.
+- **Documentos** (antes Exportar): prévia de cada documento, memorando por colegiado com abas e estado do arquivo do projeto.
+- **Configurações**: régua de horários em que as bordas de cada aula podem ser arrastadas; **Novo semestre** com opções de trazer turmas, componentes e docentes, e horários.
+- **Editor de componente**: chave para docente de outro colegiado, cadastro de docente novo sem sair do editor, **Marcar na grade** e **Limpar horário**.
+- Avisos com ação (**Desfazer** ao excluir um componente, **Tentar de novo** quando o arquivo não salva) e telas vazias que explicam o próximo passo.
+
 ## 1.3.1 — dezembro de 2026
 
 - **Memorando de solicitação de docente**: o rascunho agora pede a indicação de docente para todos os componentes **A definir**, um texto por colegiado responsável, com número, remetente, assunto, prazo e assinatura do(a) coordenador(a). Uma lista permite desmarcar os componentes que o próprio curso vai assumir. Componentes que já têm docente externo não entram mais.
