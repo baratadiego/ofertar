@@ -2,7 +2,7 @@
 
 # Ofertar
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23567683.svg)](https://doi.org/10.5281/zenodo.23567683) [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23567682.svg)](https://doi.org/10.5281/zenodo.23567682) [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
 **Organizador de ofertas de disciplinas para coordenações de curso.**
 
@@ -104,9 +104,9 @@ ORCID: [0000-0002-1640-5630](https://orcid.org/0000-0002-1640-5630) · Lattes: [
 
 ## Como citar
 
-BARATA, Francisco Diego Barros. **Ofertar: organizador de ofertas de disciplinas para coordenações de curso**. Versão 1.0.0. Macapá: Laboratório Multidisciplinar de Ensino (LAMEN), Universidade Federal do Amapá, 2026. Software. DOI: 10.5281/zenodo.23567683. Disponível em: https://doi.org/10.5281/zenodo.23567683.
+BARATA, Francisco Diego Barros. **Ofertar: organizador de ofertas de disciplinas para coordenações de curso**. Versão 1.5.0. Macapá: Laboratório Multidisciplinar de Ensino (LAMEN), Universidade Federal do Amapá, 2026. Software. DOI: 10.5281/zenodo.25467919. Disponível em: https://doi.org/10.5281/zenodo.25467919.
 
-Arquivado no Zenodo: [10.5281/zenodo.23567683](https://doi.org/10.5281/zenodo.23567683). Os metadados de citação estão em [`CITATION.cff`](CITATION.cff); o GitHub mostra o botão "Cite this repository".
+Arquivado no Zenodo: [10.5281/zenodo.23567682](https://doi.org/10.5281/zenodo.23567682) (todas as versões; a 1.5.0 é [10.5281/zenodo.25467919](https://doi.org/10.5281/zenodo.25467919)). Os metadados de citação estão em [`CITATION.cff`](CITATION.cff); o GitHub mostra o botão "Cite this repository".
 
 ## Segurança e privacidade
 

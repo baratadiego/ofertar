@@ -95,7 +95,7 @@ export function BoasVindas({ resumo, onContinuar, onAbrir, onExemplo, onExemploM
         <p className="ab-priv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>Os dados ficam neste navegador e no arquivo que você salvar. Nada vai para servidores.</p>
       </div>
       <Previa />
-      <footer className="ab-rodape">Ofertar · desenvolvido no Laboratório Multidisciplinar de Ensino (LAMEN) da Universidade Federal do Amapá · Francisco Diego Barros Barata · software livre (licença MIT) · <a href="https://doi.org/10.5281/zenodo.23567683" target="_blank" rel="noreferrer">DOI 10.5281/zenodo.23567683</a> · <a href="https://github.com/baratadiego/ofertar" target="_blank" rel="noreferrer">código e manual</a></footer>
+      <footer className="ab-rodape">Ofertar · desenvolvido no Laboratório Multidisciplinar de Ensino (LAMEN) da Universidade Federal do Amapá · Francisco Diego Barros Barata · software livre (licença MIT) · <a href="https://doi.org/10.5281/zenodo.23567682" target="_blank" rel="noreferrer">DOI 10.5281/zenodo.23567682</a> · <a href="https://github.com/baratadiego/ofertar" target="_blank" rel="noreferrer">código e manual</a></footer>
     </div>
   )
 }

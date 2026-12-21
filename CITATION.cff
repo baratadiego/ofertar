@@ -17,11 +17,14 @@ authors:
     affiliation: "Laboratório Multidisciplinar de Ensino (LAMEN), Universidade Federal do Amapá (UNIFAP)"
     orcid: "https://orcid.org/0000-0002-1640-5630"
 version: 1.5.0
-doi: 10.5281/zenodo.23567683
+doi: 10.5281/zenodo.25467919
 identifiers:
   - type: doi
-    value: 10.5281/zenodo.23567683
-    description: "Versão 1.0.0 arquivada no Zenodo"
+    value: 10.5281/zenodo.25467919
+    description: "Versão 1.5.0 arquivada no Zenodo"
+  - type: doi
+    value: 10.5281/zenodo.23567682
+    description: "Todas as versões (sempre aponta para a mais recente)"
 date-released: 2026-12-21
 license: MIT
 repository-code: "https://github.com/baratadiego/ofertar"
