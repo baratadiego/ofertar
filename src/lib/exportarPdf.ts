@@ -6,7 +6,9 @@ import {
   componentesDeOutrosColegiados, corTurma, distribuicaoCH, habil, habilitacaoDoComponente, horarioSigaaPorDia,
   minimoEnsino, nomeDocente, periodoDaTurma, resumoHorarios, rotuloStatus, turmaCurta, type StatusCH,
 } from './model'
-import { textoAula } from './exportar'
+import { CAB_MODULOS, celulaEmChoque, comPeriodo, doDocente, linhasModulos, naOrdem, textoAula, textoCelula } from './exportar'
+import { chaveNaCelula, horariosDoDocente, partesDoDocente } from './partes'
+import { aulasNaSemana, emOrdemDeInicio, modular, ordemTurmas, rotuloIngresso } from './modular'
 import { version as VERSAO } from '../../package.json'
 
 type Doc = jsPDF & { lastAutoTable?: { finalY: number } }
@@ -58,7 +60,7 @@ function espaco(d: Doc, y: number, precisa: number, inicio: number) {
 const estiloBase = { font: 'helvetica', fontSize: 7.5, cellPadding: 1.2, lineColor: [128, 128, 128] as [number, number, number], lineWidth: 0.15, textColor: 20, valign: 'middle' as const, overflow: 'linebreak' as const }
 
 // ---------------------------------------------------------------- grade de uma turma ou de um docente
-function linhasDaGrade(proj: Projeto, aulas: Aula[], texto: (a: Aula) => string, corHora: string, separador: string) {
+function linhasDaGrade(proj: Projeto, aulas: Aula[], texto: (a: Aula, cel: string) => string, corHora: string, separador: string) {
   const c = proj.config
   const usados = c.turnos.filter(tn => aulas.some(a => a.horarios.some(h => tn.slots.some(sl => h.endsWith('-' + sl.id)))))
   const corpo: RowInput[] = []
@@ -71,10 +73,11 @@ function linhasDaGrade(proj: Projeto, aulas: Aula[], texto: (a: Aula) => string,
       c.dias.forEach((_, d) => {
         if (coberto[i][d]) return
         const as = grade[i][d]
-        const chave = as.map(a => a.id).join('+')
+        const ch = (j: number) => grade[j][d].map(a => chaveNaCelula(a, `${d}-${tn.slots[j].id}`)).join('+')
+        const chave = ch(i)
         let n = 1
-        while (chave && i + n < tn.slots.length && grade[i + n][d].map(a => a.id).join('+') === chave) { coberto[i + n][d] = true; n++ }
-        linha.push({ content: as.map(texto).join('\n'), rowSpan: n, styles: { halign: 'center', textColor: as.length > 1 ? [180, 35, 24] : 20, fillColor: as.length > 1 ? '#FBE3E0' : as.length ? '#FFFFFF' : false } })
+        while (chave && i + n < tn.slots.length && ch(i + n) === chave) { coberto[i + n][d] = true; n++ }
+        linha.push({ content: as.map(a => texto(a, `${d}-${sl.id}`)).join('\n'), rowSpan: n, styles: { halign: 'center', textColor: celulaEmChoque(proj, as) ? [180, 35, 24] : 20, fillColor: celulaEmChoque(proj, as) ? '#FBE3E0' : as.length ? '#FFFFFF' : false } })
       })
       corpo.push(linha)
     })
@@ -82,7 +85,7 @@ function linhasDaGrade(proj: Projeto, aulas: Aula[], texto: (a: Aula) => string,
   return corpo
 }
 
-function tabelaGrade(d: Doc, proj: Projeto, y: number, titulo: CellDef | null, aulas: Aula[], texto: (a: Aula) => string, cor: { forte: string; clara: string }) {
+function tabelaGrade(d: Doc, proj: Projeto, y: number, titulo: CellDef | null, aulas: Aula[], texto: (a: Aula, cel: string) => string, cor: { forte: string; clara: string }) {
   const c = proj.config
   const wHora = 16
   const wDia = (largura(d) - wHora) / c.dias.length
@@ -108,17 +111,23 @@ export function gerarPdf(proj: Projeto, s: Semestre, tipo: 'discente' | 'docente
   d.setFontSize(8); d.setTextColor(85); d.text(`${tipo === 'discente' ? 'Versão para discentes' : 'Versão para docentes'}   ·   gerado em ${new Date().toLocaleDateString('pt-BR')}`, d.internal.pageSize.getWidth() / 2, y + 4, { align: 'center' })
   d.setTextColor(0)
   y += 9
-  const turmas = [...s.turmas].sort((a, b) => b.ingresso - a.ingresso || a.habilitacao.localeCompare(b.habilitacao))
+  const turmas = [...s.turmas].sort(ordemTurmas)
   for (const tu of turmas) {
-    const aulas = s.aulas.filter(a => a.turmas.includes(tu.id) && !a.moduloLivre)
+    const aulas = naOrdem(proj, s.aulas.filter(a => a.turmas.includes(tu.id) && !a.moduloLivre))
     const livres = s.aulas.filter(a => a.moduloLivre && a.turmas.includes(tu.id))
     if (!aulas.length && !livres.length && !tu.nota) continue
     const h = habil(c, tu.habilitacao)
     const cor = corTurma(c, tu)
-    const tit = `${c.curso.toUpperCase()}   TURMA ${tu.ingresso} ${h.nome.toUpperCase()}   ${periodoDaTurma(s, tu)}º SEM. ${s.rotulo}`
-    y = espaco(d, y, 40, topo(1))
-    if (aulas.length) y = tabelaGrade(d, proj, y, { content: tit, styles: { fillColor: cor.clara, fontStyle: 'bold', fontSize: 9, halign: 'center', textColor: 20 } }, aulas, a => textoAula(proj, a), cor)
+    const tit = `${c.curso.toUpperCase()}   TURMA ${rotuloIngresso(c, tu)} ${h.nome.toUpperCase()}   ${periodoDaTurma(s, tu)}º SEM. ${s.rotulo}`
+    const mods = linhasModulos(proj, s, tu.id)
+    // com a tabela de módulos, cada turma ocupa uma página: assim a grade não se separa das datas
+    if (mods.length && tu !== turmas[0]) { d.addPage(); y = topo(1) } else y = espaco(d, y, 40, topo(1))
+    if (aulas.length) y = tabelaGrade(d, proj, y, { content: tit, styles: { fillColor: cor.clara, fontStyle: 'bold', fontSize: 9, halign: 'center', textColor: 20 } }, aulas, (a, cel) => textoCelula(proj, a, cel), cor)
     else y = titulo(d, tit, y + 4, { tam: 9 })
+    if (mods.length) {
+      y = espaco(d, y + 5, 10 + mods.length * 6, topo(1))
+      y = tabelaSimples(d, titulo(d, 'MÓDULOS DO SEMESTRE', y, { tam: 8 }) - 2, CAB_MODULOS, mods, [0.32, 0.06, 0.19, 0.1, 0.33])
+    }
     d.setFontSize(8)
     for (const a of livres) { y = espaco(d, y + 4, 5, topo(1)); d.setFont('helvetica', 'bold'); d.text('Módulo livre: ', MARGEM, y); d.setFont('helvetica', 'normal'); d.text(textoAula(proj, a), MARGEM + 20, y) }
     if (tu.nota) { y = espaco(d, y + 4, 5, topo(1)); d.setFont('helvetica', 'italic'); d.text(d.splitTextToSize(tu.nota, largura(d)), MARGEM, y); d.setFont('helvetica', 'normal') }
@@ -131,11 +140,11 @@ export function gerarPdf(proj: Projeto, s: Semestre, tipo: 'discente' | 'docente
     const indef = s.aulas.filter(a => a.alocacao.length === 0)
     y = espaco(d, y + 6, 20, topo(1))
     y = titulo(d, 'COMPONENTES CURRICULARES COM DOCENTE A DEFINIR', y, { tam: 9 })
-    y = tabelaSimples(d, y, ['TURMA', 'COMPONENTE CURRICULAR', 'COLEGIADO RESPONSÁVEL'], indef.map(a => [a.turmas.map(x => turmaCurta(c, x)).join(' + '), `${a.codigo} ${a.nome} ${a.ch}h`, a.colegiado]), [0.22, 0.5, 0.28])
+    y = tabelaSimples(d, y, ['TURMA', 'COMPONENTE CURRICULAR', 'COLEGIADO RESPONSÁVEL'], indef.map(a => [a.turmas.map(x => turmaCurta(c, x)).join(' + '), `${a.codigo} ${a.nome} ${a.ch}h${comPeriodo(proj, a, true)}`, a.colegiado]), [0.22, 0.5, 0.28])
     const ext = componentesDeOutrosColegiados(proj, s)
     y = espaco(d, y + 6, 20, topo(1))
     y = titulo(d, 'DOCENTES EXTERNOS', y, { tam: 9 })
-    tabelaSimples(d, y, ['COMPONENTE / TURMA', 'DOCENTE', 'COLEGIADO'], ext.map(a => [`${a.codigo} ${a.nome} ${a.ch}h – ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')}`, a.alocacao.map(x => nomeDocente(proj.docentes.find(dd => dd.id === x.docente))).join(', ') || 'A definir', a.colegiado]), [0.5, 0.25, 0.25])
+    tabelaSimples(d, y, ['COMPONENTE / TURMA', 'DOCENTE', 'COLEGIADO'], ext.map(a => [`${a.codigo} ${a.nome} ${a.ch}h – ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')}${comPeriodo(proj, a, true)}`, a.alocacao.map(x => nomeDocente(proj.docentes.find(dd => dd.id === x.docente))).join(', ') || 'A definir', a.colegiado]), [0.5, 0.25, 0.25])
   }
   cabecalhoERodape(d, s, cab)
   return d.output('blob')
@@ -167,7 +176,7 @@ function tabelaCHPdf(d: Doc, proj: Projeto, s: Semestre, y: number) {
     l.itens.forEach((it, i) => {
       const linha: CellDef[] = []
       if (i === 0) linha.push({ content: `${l.docente.tratamento} ${l.docente.nome}`.trim(), rowSpan: n, styles: { fontStyle: 'bold' } })
-      linha.push({ content: `${it.aula.codigo} ${it.aula.nome}` }, { content: it.aula.turmas.map(x => turmaCurta(c, x)).join(' + ') }, { content: `${it.ch}h`, styles: { halign: 'center' } })
+      linha.push({ content: `${it.aula.codigo} ${it.aula.nome}${comPeriodo(proj, it.aula)}${partesDoDocente(it.aula, l.docente.id) ? ` · ${partesDoDocente(it.aula, l.docente.id)}` : ''}` }, { content: it.aula.turmas.map(x => turmaCurta(c, x)).join(' + ') }, { content: `${it.ch}h`, styles: { halign: 'center' } })
       if (i === 0) linha.push(
         { content: l.pos ? `${l.pos}h` : '—', rowSpan: n, styles: { halign: 'center' } },
         { content: `${l.total}h (${l.semanais} h/a sem.)`, rowSpan: n, styles: { halign: 'center', fontStyle: 'bold' } },
@@ -223,14 +232,15 @@ export function gerarQuadroDepartamentoPdf(proj: Projeto, s: Semestre): Blob {
     const aulas = s.aulas.filter(a => habilitacaoDoComponente(c, s, a) === h.id)
     if (!aulas.length) continue
     const ordem = (a: Aula) => [-Math.max(...a.turmas.map(x => +x.split('-')[0] || 0)), a.moduloLivre ? 1 : 0, a.horarios.slice().sort()[0] ?? 'z'] as const
-    aulas.sort((x, z) => { const a = ordem(x), b = ordem(z); return a[0] - b[0] || a[1] - b[1] || String(a[2]).localeCompare(String(b[2])) })
+    aulas.sort((x, z) => { const a = ordem(x), b = ordem(z); return a[0] - b[0] || a[1] - b[1] || String(a[2]).localeCompare(String(b[2])) || (modular(c) ? emOrdemDeInicio(c)(x, z) : 0) })
     const corpo: RowInput[] = []
     for (const a of aulas) {
-      const hor = horarioSigaaPorDia(c, a)
       const docs = a.alocacao.length ? a.alocacao : [{ docente: '', ch: a.ch }]
       for (const al of docs) {
         const dc = proj.docentes.find(x => x.id === al.docente)
-        const linha: CellDef[] = [{ content: `${a.codigo} ${a.nome.toUpperCase()} – ${a.ch}h` }, { content: dc ? `${dc.tratamento} ${dc.nome}`.trim() : 'A definir' }, { content: `${al.ch}h`, styles: { halign: 'center' } }]
+        const hor = horarioSigaaPorDia(c, a, al.docente ? horariosDoDocente(a, al.docente) : a.horarios)
+        const parte = al.docente ? partesDoDocente(a, al.docente) : ''
+        const linha: CellDef[] = [{ content: `${a.codigo} ${a.nome.toUpperCase()} – ${a.ch}h${comPeriodo(proj, a, true)}` }, { content: (dc ? `${dc.tratamento} ${dc.nome}`.trim() : 'A definir') + (parte ? ` (${parte})` : '') }, { content: `${al.ch}h`, styles: { halign: 'center' } }]
         if (a.moduloLivre) linha.push({ content: 'MÓDULO LIVRE', colSpan: nDias, styles: { halign: 'center', fontStyle: 'bold' } })
         else for (let i = 0; i < nDias; i++) linha.push({ content: hor[i] ?? '', styles: { halign: 'center' } })
         corpo.push(linha)
@@ -269,14 +279,14 @@ export function gerarHorarioDocentePdf(proj: Projeto, s: Semestre, docenteId: st
   const dc = proj.docentes.find(x => x.id === docenteId)!
   const nome = `${dc.tratamento} ${dc.nome}`.trim()
   const itens = s.aulas.filter(a => a.alocacao.some(x => x.docente === dc.id))
-    .map(a => ({ aula: a, ch: a.alocacao.filter(x => x.docente === dc.id).reduce((t, x) => t + (+x.ch || 0), 0) }))
-    .sort((a, b) => a.aula.codigo.localeCompare(b.aula.codigo))
+    .map(a => ({ aula: doDocente(a, dc.id), ch: a.alocacao.filter(x => x.docente === dc.id).reduce((t, x) => t + (+x.ch || 0), 0) }))
+    .sort((a, b) => (modular(c) ? emOrdemDeInicio(c)(a.aula, b.aula) : a.aula.codigo.localeCompare(b.aula.codigo)))
   const naGrade = itens.map(i => i.aula).filter(a => !a.moduloLivre && a.horarios.length)
   const graduacao = itens.reduce((t, i) => t + i.ch, 0)
   const externo = dc.vinculo === 'externo'
   const pos = s.chPos?.[dc.id] ?? 0
   const prevista = s.chPrevista?.[dc.id] ?? 0
-  const semanais = new Set(naGrade.flatMap(a => a.horarios)).size
+  const semanais = aulasNaSemana(c, naGrade)
   const d = novo()
   const cab = [[c.instituicao, c.unidade].filter(Boolean).map(x => x!.toUpperCase()).join('   |   ')]
   let y = topo(1) + 3
@@ -294,12 +304,12 @@ export function gerarHorarioDocentePdf(proj: Projeto, s: Semestre, docenteId: st
   y = titulo(d, 'COMPONENTES CURRICULARES', yFinal(d) + 7, { tam: 9 })
   y = tabelaSimples(d, y, ['CÓDIGO', 'COMPONENTE', 'TURMAS', 'CH', 'HORÁRIO'], itens.map(({ aula: a, ch }) => [
     a.codigo, a.nome + (a.alocacao.length > 1 ? ` (com ${a.alocacao.filter(x => x.docente !== dc.id).map(x => nomeDocente(proj.docentes.find(z => z.id === x.docente))).join(', ')})` : ''),
-    a.turmas.map(x => turmaCurta(c, x)).join(' + '), `${ch}h`, a.moduloLivre ? 'Módulo livre' : (resumoHorarios(c, a.horarios) || 'Sem horário'),
+    a.turmas.map(x => turmaCurta(c, x)).join(' + '), `${ch}h`, a.moduloLivre ? 'Módulo livre' : (resumoHorarios(c, a.horarios) || 'Sem horário') + comPeriodo(proj, a, true),
   ]), [0.11, 0.34, 0.2, 0.06, 0.29])
   if (naGrade.length) {
     y = espaco(d, y + 7, 45, topo(1))
     y = titulo(d, 'QUADRO DA SEMANA', y, { tam: 9 })
-    tabelaGrade(d, proj, y, null, naGrade, a => `${a.codigo} ${a.nome} · ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')}`, { forte: AZUL, clara: '#F2F6FB' })
+    tabelaGrade(d, proj, y, null, naGrade, a => `${a.codigo} ${a.nome} · ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')}${comPeriodo(proj, a)}`, { forte: AZUL, clara: '#F2F6FB' })
   }
   cabecalhoERodape(d, s, cab)
   return d.output('blob')

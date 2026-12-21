@@ -23,6 +23,12 @@ export interface Matriz {
 }
 
 export interface Config {
+  /** semestral (padrão): todo componente dura o semestre; modular: módulos com início e fim (ex.: Medicina) */
+  formato?: 'semestral' | 'modular'
+  /** entradas de turma por ano: 1 (padrão) ou 2 (1º e 2º semestre) */
+  entradas?: 1 | 2
+  /** semanas letivas do semestre, para os componentes de semestre todo num curso modular (padrão: 18) */
+  semanasLetivas?: number
   instituicao: string
   unidade?: string // departamento/colegiado impresso no cabeçalho dos documentos
   quadroDepartamento?: { cabecalho: string; orientacoes: string } // quadro de ofertas enviado ao Departamento
@@ -52,12 +58,18 @@ export interface Docente {
 export interface Turma {
   id: string
   ingresso: number
+  /** 2 = entrada de 2º semestre; ausente ou 1 = entrada única ou de 1º semestre */
+  entrada?: 1 | 2
   habilitacao: string
   nota: string
   cor?: string // cor do quadro da turma (hex, ex.: #1E7F4C)
 }
 
-export interface Alocacao { docente: string; ch: number }
+/** grupo: em parte com grupos, o grupo do docente (1 = A, 2 = B…) */
+export interface Alocacao { docente: string; ch: number; grupo?: number }
+
+/** Parte de um componente (ex.: tutorial, morfofuncional). Os grupos de uma parte têm aula ao mesmo tempo, cada um com seu docente. */
+export interface Parte { id: string; nome: string; ch: number; grupos?: number; alocacao: Alocacao[]; horarios: string[] }
 
 export interface Aula {
   id: string
@@ -72,6 +84,12 @@ export interface Aula {
   colegiado: string
   optativa: boolean
   obs: string
+  /** módulo com início e fim (AAAA-MM-DD, vazio = a definir); ausente = dura o semestre todo. Só vale em curso modular. */
+  modulo?: { inicio: string; fim: string }
+  /** docente que coordena o componente (ex.: coordenação de módulo ou de internato); não conta na CH */
+  coordenador?: string
+  /** partes do componente; com partes, horarios e alocacao do componente são a soma delas */
+  partes?: Parte[]
 }
 
 export interface Pendencia { id: string; texto: string; feito: boolean }

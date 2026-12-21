@@ -1,5 +1,6 @@
 import type { Problema, Projeto, Semestre } from '../lib/types'
 import { chAlocada, corTurma, nomeDocente, periodoDaTurma, rotuloTurma, sugereModuloLivre, turmaCurta } from '../lib/model'
+import { ordemTurmas } from '../lib/modular'
 
 type AbaDestino = 'grade' | 'docentes' | 'matriz' | 'pendencias' | 'versoes' | 'exportar' | 'config'
 interface Props {
@@ -28,7 +29,7 @@ export function Inicio({ proj, sem, mudarSem, problemas, irTurma, irAba }: Props
   const docentesCurso = proj.docentes.filter(d => d.vinculo === 'curso' && d.situacao === 'ativo')
   const chTotal = docentesCurso.reduce((x, d) => x + chAlocada(sem, d.id), 0)
   const abaixoMin = avisos.filter(p => p.tipo.startsWith('CH de ensino abaixo')).length
-  const turmas = [...sem.turmas].sort((a, b) => b.ingresso - a.ingresso || a.habilitacao.localeCompare(b.habilitacao))
+  const turmas = [...sem.turmas].sort(ordemTurmas)
   const turmasSemConflito = turmas.filter(t => !erros.some(p => p.turmaId === t.id)).length
   const ultimaVersao = sem.versoes[sem.versoes.length - 1]
   const livres = aulas.filter(a => a.moduloLivre)

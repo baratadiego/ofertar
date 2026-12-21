@@ -53,6 +53,7 @@ Tudo o que é específico de um curso fica em **Configurações** e nos dados do
 
 - Modelo de matriz: [`exemplos/modelo-matriz.csv`](exemplos/modelo-matriz.csv)
 - Projeto de exemplo (curso fictício): [`exemplos/curso-exemplo.json`](exemplos/curso-exemplo.json)
+- Curso em módulos (fictício): [`exemplos/curso-modular-exemplo.json`](exemplos/curso-modular-exemplo.json)
 - Formato do arquivo de projeto: [`docs/formato-do-projeto.md`](docs/formato-do-projeto.md)
 
 ### Importar ofertas antigas feitas no Word

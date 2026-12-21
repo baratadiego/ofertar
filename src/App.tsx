@@ -13,6 +13,9 @@ import { Inicio } from './components/Inicio'
 import { BoasVindas, type ResumoAbertura } from './components/Abertura'
 import { Icone } from './components/Icones'
 import { migrar, periodoDaTurma, rotuloTurma } from './lib/model'
+import { ordemTurmas } from './lib/modular'
+import { sincronizar } from './lib/partes'
+import exemploMedicina from './data/exemplo-medicina.json'
 
 type Aba = 'inicio' | 'grade' | 'docentes' | 'matriz' | 'pendencias' | 'versoes' | 'exportar' | 'config'
 const ABAS: { id: Aba; nome: string; curto: string; grupo: 'oferta' | 'conferencia' | 'projeto'; desc: string; principal?: boolean }[] = [
@@ -54,6 +57,7 @@ export default function App() {
   const [semId, setSemIdRaw] = useState<string>(() => pref('semestre') ?? '')
   const [turmaSel, setTurmaSel] = useState('')
   const [aulaSel, setAulaSel] = useState<string | null>(null)
+  const [parteSel, setParteSel] = useState<string | null>(null)
   const [editor, setEditor] = useState<{ id: string | null; preset?: Preset } | null>(null)
   const [toast, setToast] = useState<{ texto: string; erro: boolean; acao?: OpcoesAviso['acao'] } | null>(null)
   const toastT = useRef(0)
@@ -190,7 +194,7 @@ export default function App() {
 
   const problemas = useMemo(() => (proj && sem ? validar(proj, sem) : []), [proj, sem])
 
-  const novoExemplo = () => { hist.current = { antes: [], depois: [] }; setProj(migrar(structuredClone(exemplo as unknown as Projeto))); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false); setAba('inicio') }
+  const novoExemplo = (qual: unknown = exemplo) => { hist.current = { antes: [], depois: [] }; setProj(migrar(structuredClone(qual as Projeto))); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false); setAba('inicio') }
   const [assistente, setAssistente] = useState(false)
   const novoBranco = () => { hist.current = { antes: [], depois: [] }; setProj(projetoEmBranco()); setAba('config'); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false); setAssistente(false) }
   const concluirAssistente = (p: Projeto) => { hist.current = { antes: [], depois: [] }; setProj(migrar(p)); setSujo(true); setNomeArq(null); setSemIdRaw(''); setAbertura(false); setAssistente(false); setAba(p.semestres[0].turmas.length ? 'grade' : 'config'); avisar('Curso criado. Salve o arquivo do projeto na pasta da coordenação.') }
@@ -204,7 +208,7 @@ export default function App() {
     } : null
     return <>
     <BoasVindas resumo={resumo} onContinuar={() => setAbertura(false)}
-      onAbrir={async () => { await abrir(); setAbertura(false) }} onExemplo={novoExemplo} onBranco={() => setAssistente(true)}
+      onAbrir={async () => { await abrir(); setAbertura(false) }} onExemplo={() => novoExemplo()} onExemploModular={() => novoExemplo(exemploMedicina)} onBranco={() => setAssistente(true)}
       escuro={escuro} alternarTema={() => setTema(escuro ? 'light' : 'dark')} instalar={instalar ? () => { instalar.prompt().catch(() => {}); setInstalar(null) } : undefined} />
     {assistente && <Assistente base={projetoEmBranco()} onConcluir={concluirAssistente} onPular={novoBranco} onFechar={() => setAssistente(false)} />}
     {toast && <div className={`toast ${toast.erro ? 'erro' : ''}`} role={toast.erro ? 'alert' : 'status'}>
@@ -216,7 +220,7 @@ export default function App() {
   }
   if (!sem) return <div className="vazio">Projeto sem semestres.</div>
 
-  const turmaAtual = sem.turmas.some(t => t.id === turmaSel) ? turmaSel : ([...sem.turmas].sort((a, b) => b.ingresso - a.ingresso || a.habilitacao.localeCompare(b.habilitacao))[0]?.id ?? '')
+  const turmaAtual = sem.turmas.some(t => t.id === turmaSel) ? turmaSel : ([...sem.turmas].sort(ordemTurmas)[0]?.id ?? '')
   const irPara = (turmaId: string, aulaId?: string) => { setTurmaSel(turmaId); setAulaSel(aulaId ?? null); setAba('grade') }
   const nErros = problemas.filter(p => p.nivel === 'erro').length
   const nAvisos = problemas.filter(p => p.nivel === 'aviso').length
@@ -316,8 +320,8 @@ export default function App() {
         </header>
         <main className="conteudo">
           {aba === 'inicio' && <Inicio proj={proj} sem={sem} mudarSem={mudarSem} problemas={problemas} irTurma={irPara} irAba={a => irAba(a)} />}
-          {aba === 'grade' && <GradeView proj={proj} sem={sem} mudarSem={mudarSem} problemas={problemas} turmaSel={turmaAtual} setTurmaSel={setTurmaSel} aulaSel={aulaSel} setAulaSel={setAulaSel}
-            alternarHorario={(id, cel) => mudarSem(s => { const a = s.aulas.find(x => x.id === id)!; a.horarios = a.horarios.includes(cel) ? a.horarios.filter(h => h !== cel) : [...a.horarios, cel] })}
+          {aba === 'grade' && <GradeView proj={proj} sem={sem} mudarSem={mudarSem} problemas={problemas} turmaSel={turmaAtual} setTurmaSel={setTurmaSel} aulaSel={aulaSel} setAulaSel={setAulaSel} parteSel={parteSel} setParteSel={setParteSel}
+            alternarHorario={(id, cel, parteId) => mudarSem(s => { const a = s.aulas.find(x => x.id === id)!; const alvo = a.partes?.find(p => p.id === parteId) ?? a; alvo.horarios = alvo.horarios.includes(cel) ? alvo.horarios.filter(h => h !== cel) : [...alvo.horarios, cel]; sincronizar(a) })}
             abrirEditor={(id, preset) => setEditor({ id, preset })} />}
           {aba === 'docentes' && <DocentesView proj={proj} sem={sem} mudar={mudar} mudarSem={mudarSem} irPara={irPara} />}
           {aba === 'matriz' && <MatrizView proj={proj} sem={sem} turmaSel={turmaAtual} setTurmaSel={setTurmaSel} abrirEditor={(id, preset) => setEditor({ id, preset })} />}
@@ -339,7 +343,8 @@ export default function App() {
           setEditor(null)
           if (!a.moduloLivre && a.horarios.length === 0 && a.turmas.length) { setTurmaSel(a.turmas.includes(turmaAtual) ? turmaAtual : a.turmas[0]); setAulaSel(a.id); setAba('grade') }
         }}
-        onMarcarNaGrade={(a: Aula, novo?: Docente) => {
+        onMarcarNaGrade={(a: Aula, novo?: Docente, parteId?: string) => {
+          setParteSel(parteId ?? null)
           mudar(p => {
             if (novo) p.docentes.push(novo)
             const s = p.semestres.find(x => x.id === sem.id)!

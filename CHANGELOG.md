@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## Não lançado
+
+- **Cursos em módulos** (como Medicina): em Configurações → **Formato do curso**, ou no assistente de curso novo, escolha **Modular**. Cada módulo tem início e fim, e os demais componentes continuam durando o semestre todo. Cursos semestrais não mudam.
+- **Grade por módulo**: uma faixa com os módulos da turma em ordem; clicar num módulo mostra o quadro da época dele. Choque, de turma ou de docente, só é apontado quando as datas se sobrepõem.
+- **Datas dos módulos**: todos os módulos da turma numa tela só, com duração, aulas por semana, aviso de choque e opção de repetir as datas nas turmas com a mesma sequência. Ao criar um semestre novo, as datas vêm em branco.
+- **Duas entradas por ano**: turmas identificadas por ano e semestre (T2027.1 e T2027.2), com o período contado a partir da entrada.
+- **Documentos de curso modular**: a grade traz o período de cada módulo e, abaixo dela, a tabela **Módulos do semestre**; o quadro do Departamento, a carga docente, o memorando, a planilha e o horário do docente também informam o período.
+- **Partes do componente**: no editor, **Dividir em partes** (ex.: tutorial e morfofuncional, teórica e prática), cada parte com CH, docentes e horários próprios. Uma parte pode ter grupos com aula ao mesmo tempo, um docente em cada (cada um recebe a CH da parte). Na Grade, os horários são marcados parte por parte. Choque e horário do docente consideram só as partes em que ele está. No quadro do Departamento, a turma continua inteira no componente, e cada docente aparece com o horário e a parte dele.
+- **Coordenação do componente** (ex.: coordenação de módulo ou de internato): no editor, sem contar na CH. Aparece no cartão do módulo, na tabela de módulos e na coluna Função da carga docente.
+- **Internato**: entra como componente da turma em módulo livre, sem horário fixo, com a turma inteira. Nomes com "Internato" já sugerem módulo livre.
+- Exemplo fictício de curso modular (12 períodos, com internato) na tela de abertura e em `exemplos/curso-modular-exemplo.json`.
+
 ## 1.4.0 — dezembro de 2026
 
 - **Telas redesenhadas**: Grade, Início, menu lateral com a logo do projeto, tela de abertura e assistente de curso novo ganharam um visual novo. Botão de tema claro/escuro no cabeçalho de todas as telas.

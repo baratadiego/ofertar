@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
 import type { Avisar, ComponenteMatriz, Matriz, Projeto, Semestre } from '../lib/types'
-import { corTurma, criarSemestre, habil, PALETA_TURMAS, periodoDaTurma, rotuloParaAnoPeriodo, rotuloTurma, uid } from '../lib/model'
+import { corTurma, criarSemestre, habil, novaTurma as criarTurma, PALETA_TURMAS, periodoDaTurma, podeReaproveitar, rotuloParaAnoPeriodo, rotuloTurma, uid } from '../lib/model'
 import { baixar } from '../lib/storage'
 import { ehPdf, lerMatrizSigaaPdf, type MatrizSigaa } from '../lib/sigaa'
 import { Campo, Modal } from './ui'
 import { Icone } from './Icones'
+import { duasEntradas, idTurma, modular, ordemTurmas, periodoNoSemestre } from '../lib/modular'
+import { aplicarFormato, formatoDe, FormatoModal, resumoFormato, turmasQueFaltam } from './Formato'
 
 type Mudar = (fn: (p: Projeto) => void) => void
 type MudarSem = (fn: (s: Semestre, p: Projeto) => void) => void
@@ -176,7 +178,10 @@ export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir
   const [confExcluirSem, setConfExcluirSem] = useState(false)
   const [confSair, setConfSair] = useState(false)
   const [addTurma, setAddTurma] = useState(false)
-  const [novaTurma, setNovaTurma] = useState({ ingresso: sem.ano, habilitacao: c.habilitacoes[0]?.id ?? '' })
+  const [novaTurma, setNovaTurma] = useState<{ ingresso: number; entrada: 1 | 2; habilitacao: string }>({ ingresso: sem.ano, entrada: 1, habilitacao: c.habilitacoes[0]?.id ?? '' })
+  const [formatoAberto, setFormatoAberto] = useState(false)
+  const idNova = idTurma(novaTurma.ingresso, novaTurma.habilitacao, novaTurma.entrada)
+  const perNova = periodoNoSemestre(sem.ano, sem.periodo, novaTurma.ingresso, novaTurma.entrada)
   const turmasUsando = (m: Matriz) => proj.semestres.some(s => s.turmas.some(t => t.habilitacao === m.habilitacao && t.ingresso >= m.ingressoDe && t.ingresso <= m.ingressoAte))
   const novaMatriz = () => setMatrizEd({ id: uid('m'), habilitacao: c.habilitacoes[0]?.id ?? '', nome: '', ingressoDe: sem.ano, ingressoAte: 9999, componentes: [] })
   const porAula = c.chPorAulaSemanal || 15
@@ -188,6 +193,7 @@ export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir
       <div className="cfg-cols">
         <section className="bloco cfg-card">
           <h3>Curso</h3>
+          <div className="cfg-formato"><div><span>Formato do curso</span><b>{resumoFormato(formatoDe(c))}</b></div><button className="btn sm" onClick={() => setFormatoAberto(true)}>Mudar formato</button></div>
           <Campo rotulo="Instituição"><input className="inp" id="cfg-inst" value={c.instituicao} onChange={e => mudar(p => { p.config.instituicao = e.target.value })} /></Campo>
           <Campo rotulo="Departamento (cabeçalho dos documentos)"><input className="inp" id="cfg-unid" value={c.unidade ?? ''} placeholder="Ex.: Departamento de Ciências Exatas" onChange={e => mudar(p => { p.config.unidade = e.target.value })} /></Campo>
           <div className="linha">
@@ -196,10 +202,10 @@ export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir
           </div>
           <div className="linha">
             <Campo rotulo="Semestres"><input className="inp num" id="cfg-niveis" type="number" min={1} max={14} value={c.niveis} onChange={e => mudar(p => { p.config.niveis = +e.target.value })} /></Campo>
-            <Campo rotulo="h por aula semanal"><input className="inp num" id="cfg-chaula" type="number" min={1} value={c.chPorAulaSemanal} onChange={e => mudar(p => { p.config.chPorAulaSemanal = +e.target.value })} /></Campo>
+            {!modular(c) && <Campo rotulo="h por aula semanal"><input className="inp num" id="cfg-chaula" type="number" min={1} value={c.chPorAulaSemanal} onChange={e => mudar(p => { p.config.chPorAulaSemanal = +e.target.value })} /></Campo>}
             <Campo rotulo="CH mínima de ensino"><input className="inp num" id="cfg-chmin" type="number" min={0} step={15} value={minimo} onChange={e => mudar(p => { p.config.chMinimaEnsino = +e.target.value })} /></Campo>
           </div>
-          <small className="muted">Com {porAula} h por aula semanal, 60h = {Math.round(60 / porAula)} h/a por semana e o mínimo de {minimo}h = {Math.round(minimo / porAula)} h/a. A redução PAID dispensa o mínimo.</small>
+          <small className="muted">{modular(c) ? `Cada aula conta 1h. No módulo, a CH é dividida pelas semanas dele; no componente de semestre todo, por ${c.semanasLetivas ?? 18} semanas. A redução PAID dispensa o mínimo.` : <>Com {porAula} h por aula semanal, 60h = {Math.round(60 / porAula)} h/a por semana e o mínimo de {minimo}h = {Math.round(minimo / porAula)} h/a. A redução PAID dispensa o mínimo.</>}</small>
           <div className="cfg-rot">Habilitações</div>
           {c.habilitacoes.map((h, i) => (
             <div className="cfg-hab" key={i}>
@@ -216,19 +222,19 @@ export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir
 
         <section className="bloco cfg-card">
           <h3>Turmas de {sem.rotulo}</h3>
-          <p className="muted">A cor vale para todas as turmas do mesmo ano de ingresso.</p>
+          <p className="muted">A cor vale para todas as turmas {duasEntradas(c) ? 'da mesma entrada' : 'do mesmo ano de ingresso'}.</p>
           <label className="cfg-sit"><span>Situação</span><select className="inp" value={sem.status} onChange={e => mudarSem(s => { s.status = e.target.value })}>
             {['Em elaboração', 'Prévia enviada', 'Aprovada pelo colegiado', 'Em andamento', 'Encerrada'].map(x => <option key={x}>{x}</option>)}
           </select></label>
           <div className="cfg-turmas">
             {sem.turmas.length === 0 && <p className="muted">Nenhuma turma. Adicione abaixo.</p>}
-            {[...sem.turmas].sort((a, b) => b.ingresso - a.ingresso || a.habilitacao.localeCompare(b.habilitacao)).map(t => {
+            {[...sem.turmas].sort(ordemTurmas).map(t => {
               const usada = sem.aulas.some(a => a.turmas.includes(t.id))
               return (
                 <div key={t.id} className="cfg-turma">
                   <select className="cor-sel" aria-label={`Cor da turma ${t.id}`} title="Cor dos quadros das turmas deste ano de ingresso" value={corTurma(c, t).forte.toUpperCase()}
                     style={{ background: corTurma(c, t).forte }}
-                    onChange={e => mudarSem(s => { s.turmas.filter(x => x.ingresso === t.ingresso).forEach(x => { x.cor = e.target.value }) })}>
+                    onChange={e => mudarSem(s => { s.turmas.filter(x => x.ingresso === t.ingresso && (x.entrada ?? 1) === (t.entrada ?? 1)).forEach(x => { x.cor = e.target.value }) })}>
                     {PALETA_TURMAS.map(([f]) => <option key={f} value={f} style={{ background: f, color: '#fff' }}>■ {f}</option>)}
                   </select>
                   <b>{rotuloTurma(c, sem, t, true)} · {periodoDaTurma(sem, t)}º</b>
@@ -241,8 +247,9 @@ export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir
           {addTurma && (
             <div className="linha cfg-nova-turma">
               <Campo rotulo="Ano de ingresso" style={{ flex: '0 0 110px' }}><input className="inp num" type="number" value={novaTurma.ingresso} onChange={e => setNovaTurma({ ...novaTurma, ingresso: +e.target.value })} /></Campo>
+              {duasEntradas(c) && <Campo rotulo="Entrada" style={{ flex: '0 0 90px' }}><select className="inp" value={novaTurma.entrada} onChange={e => setNovaTurma({ ...novaTurma, entrada: +e.target.value as 1 | 2 })}><option value={1}>1º sem.</option><option value={2}>2º sem.</option></select></Campo>}
               <Campo rotulo="Habilitação"><select className="inp" value={novaTurma.habilitacao} onChange={e => setNovaTurma({ ...novaTurma, habilitacao: e.target.value })}>{c.habilitacoes.map(h => <option key={h.id} value={h.id}>{h.nome}</option>)}</select></Campo>
-              <button className="btn" disabled={sem.turmas.some(t => t.id === `${novaTurma.ingresso}-${novaTurma.habilitacao}`)} onClick={() => { mudarSem(s => { s.turmas.push({ id: `${novaTurma.ingresso}-${novaTurma.habilitacao}`, ingresso: novaTurma.ingresso, habilitacao: novaTurma.habilitacao, nota: '' }) }); setAddTurma(false) }}>Adicionar</button>
+              <button className="btn" disabled={perNova < 1 || sem.turmas.some(t => t.id === idNova)} title={perNova < 1 ? 'Ingresso posterior ao semestre' : `${perNova}º período em ${sem.rotulo}`} onClick={() => { mudarSem(s => { s.turmas.push(criarTurma(novaTurma.ingresso, novaTurma.habilitacao, novaTurma.entrada)) }); setAddTurma(false) }}>Adicionar</button>
             </div>
           )}
           <div className="cfg-bts">
@@ -292,6 +299,10 @@ export function ConfigView({ proj, sem, mudar, mudarSem, setSemId, avisar, abrir
         <small className="muted">Componentes de turma conjunta Lic. + Bach. aparecem uma vez, na habilitação cuja matriz tem o código.</small>
       </section>
 
+      {formatoAberto && <FormatoModal proj={proj} sem={sem} onFechar={() => setFormatoAberto(false)} onSalvar={(e, incluir) => {
+        mudar(p => { aplicarFormato(p.config, e); if (incluir) { const s = p.semestres.find(x => x.id === sem.id)!; s.turmas.push(...turmasQueFaltam(p.config, s)) } })
+        setFormatoAberto(false); avisar(`Formato do curso: ${resumoFormato(e)}`)
+      }} />}
       {novoSem && <NovoSemestre proj={proj} onFechar={() => setNovoSem(false)} onCriar={s => { mudar(p => { p.semestres.push(s); p.semestres.sort((a, b) => a.ano - b.ano || a.periodo - b.periodo) }); setSemId(s.id); setNovoSem(false); avisar(`Semestre ${s.rotulo} criado com ${s.turmas.length} turmas e ${s.aulas.length} componentes`) }} />}
       {matrizEd && <MatrizModal proj={proj} matriz={matrizEd} emUso={turmasUsando(matrizEd)} onFechar={() => setMatrizEd(null)} avisar={avisar}
         onSalvar={m => { mudar(p => { const i = p.config.matrizes.findIndex(x => x.id === m.id); if (i >= 0) p.config.matrizes[i] = m; else p.config.matrizes.push(m) }); setMatrizEd(null) }}
@@ -305,7 +316,7 @@ function NovoSemestre({ proj, onFechar, onCriar }: { proj: Projeto; onFechar: ()
   const sug = ult ? (ult.periodo === 1 ? `${ult.ano}.2` : `${ult.ano + 1}.1`) : `${new Date().getFullYear()}.1`
   const [rot, setRot] = useState(sug)
   const ap = rotuloParaAnoPeriodo(rot)
-  const mesmoPeriodo = proj.semestres.filter(s => ap && s.periodo === ap.periodo && s.ano < ap.ano).sort((a, b) => b.ano - a.ano)
+  const mesmoPeriodo = proj.semestres.filter(s => ap && podeReaproveitar(proj.config, s, ap) && s.ano * 2 + s.periodo < ap.ano * 2 + ap.periodo).sort((a, b) => b.ano - a.ano || b.periodo - a.periodo)
   const [base, setBase] = useState<string>('')
   const [op, setOp] = useState({ turmas: true, componentes: true, horarios: true })
   const existe = ap && proj.semestres.some(s => s.id === `${ap.ano}-${ap.periodo}`)
@@ -337,6 +348,7 @@ function NovoSemestre({ proj, onFechar, onCriar }: { proj: Projeto; onFechar: ()
         {opcao('turmas', 'Trazer turmas', `Observações e cores das ${baseSem.turmas.length} turmas de ${baseSem.rotulo}`)}
         {opcao('componentes', 'Trazer componentes e docentes', `${baseSem.aulas.length} componentes, com os docentes alocados e a CH de cada um`)}
         {opcao('horarios', 'Trazer horários', 'Os horários marcados na grade. Desmarque para montar a grade do zero', !op.componentes)}
+        {modular(proj.config) && op.componentes && baseSem.aulas.some(a => a.modulo) && <div className="aviso-box">As datas dos {baseSem.aulas.filter(a => a.modulo).length} módulos vêm em branco, porque mudam a cada ano. Informe em Grade → Datas dos módulos: dá para repetir nas turmas de mesma sequência.</div>}
       </> : <small className="muted">As turmas são criadas automaticamente para cada habilitação e período. Para reaproveitar a oferta, é preciso um semestre de mesmo período (ex.: 2026.2 → 2027.2).</small>}
     </Modal>
   )
