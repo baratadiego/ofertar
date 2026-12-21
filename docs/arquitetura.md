@@ -9,7 +9,7 @@ O Ofertar é uma aplicação web progressiva (PWA) que roda inteiramente no nave
 | Camada | Onde está | Responsabilidade |
 |---|---|---|
 | 1. Apresentação | `src/components/` | Telas: Início, Grade, Docentes, Matriz, Pendências, Versões, Documentos e Configurações (React + TypeScript) |
-| 2. Domínio | `src/lib/model.ts` | Regras do negócio: período da turma e matriz por ano de ingresso; conferência (choques, carga horária, matriz, obrigatórias); distribuição da carga horária docente (PAID); diferenças entre versões; novo semestre |
+| 2. Domínio | `src/lib/model.ts`, `src/lib/modular.ts`, `src/lib/partes.ts` | Regras do negócio: período da turma e matriz por ano de ingresso; conferência (choques, carga horária, matriz, obrigatórias); distribuição da carga horária docente (PAID); diferenças entre versões; novo semestre; curso modular (entradas, datas dos módulos, sobreposição); partes e grupos de um componente |
 | 3. Serviços | `src/lib/exportar.ts`, `src/lib/exportarPdf.ts`, `src/lib/sigaa.ts`, `src/lib/storage.ts` | Geração dos documentos (Word com a biblioteca `docx`, PDF com `jsPDF`, CSV e memorando); salvar, abrir e validar o arquivo de projeto; importar matriz em CSV ou do PDF do Sigaa (pdf.js) |
 | 4. Persistência | navegador + arquivo | `localStorage` (salvamento automático), arquivo `.json` do projeto (File System Access API, com alternativa de download) e cache do service worker (uso offline) |
 
@@ -39,7 +39,7 @@ Detalhes de cada campo: [`formato-do-projeto.md`](formato-do-projeto.md) e [`src
 
 ## Testes
 
-As regras do domínio (`src/lib/model.ts`) têm testes em `src/lib/model.test.ts`, com [Vitest](https://vitest.dev):
+As regras do domínio (`src/lib/model.ts`) têm testes em `src/lib/model.test.ts`, `modular.test.ts` e `partes.test.ts`, com [Vitest](https://vitest.dev):
 - conferência (choques, aulas × CH, sem docente, afastado, código fora da matriz, disponibilidade);
 - distribuição da carga horária (pós, prevista, mínimo, redução PAID, CH dividida);
 - mover e inserir blocos;
