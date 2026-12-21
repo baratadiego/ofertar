@@ -32,6 +32,7 @@ No Ofertar existe **uma base só**: você monta a grade e o resto é calculado a
 | **Matriz** | Várias matrizes por habilitação, escolhidas pelo ano de ingresso da turma; importação do **PDF da estrutura curricular do Sigaa** ou de CSV com modelo |
 | **Versões** | Guarda a versão enviada e mostra exatamente o que mudou (horários, docentes, CH, turmas) |
 | **Documentos** | Word ou PDF para discentes; Word ou PDF para docentes (com distribuição da CH, docentes a definir e externos); **quadro de ofertas para o Departamento** com horário no padrão Sigaa (ex.: `T1234`); planilha de CH (CSV); rascunho de memorando por colegiado |
+| **Cursos em módulos** | Formato **Semestral ou Modular** (ex.: Medicina): módulos com início e fim, quadro por época e choque só quando as datas se sobrepõem; duas entradas por ano; componente dividido em partes (ex.: tutorial e morfofuncional) com grupos simultâneos; coordenação de componente sem CH; internato em módulo livre |
 | **Semestres** | Novo semestre reaproveitando o mesmo período do ano anterior, com as turmas avançadas automaticamente |
 
 Os dados ficam **no navegador e no arquivo `.json`** que você salvar. Nada da oferta é enviado para servidores.

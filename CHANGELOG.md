@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## Não lançado
+## 1.5.0 — dezembro de 2026
 
 - **Cursos em módulos** (como Medicina): em Configurações → **Formato do curso**, ou no assistente de curso novo, escolha **Modular**. Cada módulo tem início e fim, e os demais componentes continuam durando o semestre todo. Cursos semestrais não mudam.
 - **Grade por módulo**: uma faixa com os módulos da turma em ordem; clicar num módulo mostra o quadro da época dele. Choque, de turma ou de docente, só é apontado quando as datas se sobrepõem.
