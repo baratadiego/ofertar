@@ -68,6 +68,8 @@ Em curso modular, o componente que é módulo traz `"modulo": { "inicio": "2027-
 
 Um componente pode ter `"partes"`: cada parte tem `id`, `nome`, `ch`, `grupos` (opcional, padrão 1), `alocacao` e `horarios`. Em parte com grupos, cada docente tem `"grupo"` (1 = A, 2 = B…). Com partes, `horarios` e `alocacao` do componente são a soma das partes.
 
+`"coordenador"` no componente guarda o id do docente que o coordena; não conta na CH.
+
 Com duas entradas por ano, a turma do 2º semestre tem `"entrada": 2` e id `2027.2-BACH`; a do 1º semestre continua `2027-BACH`.
 
 ## Matriz em CSV

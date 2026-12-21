@@ -209,6 +209,14 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
         <span><b>Docente de outro colegiado</b><small>{a.externo ? 'Enquanto ninguém for indicado, o componente fica “A definir” e entra no memorando.' : 'Ligue quando outro colegiado indica o docente (ex.: Matemática, Letras).'}</small></span>
       </label>
       {a.externo && <Campo rotulo="Colegiado responsável"><input className="inp" id="ed-colegiado" value={a.colegiado} onChange={e => set({ colegiado: e.target.value })} placeholder="Ex.: Colegiado de Matemática" /></Campo>}
+      {(modular(c) || a.coordenador) && (
+        <Campo rotulo="Coordenação do componente (não conta na CH)">
+          <select className="inp" id="ed-coord" value={a.coordenador ?? ''} onChange={e => set({ coordenador: e.target.value || undefined })}>
+            <option value="">Sem coordenação registrada</option>
+            {docentes.filter(d => d.situacao === 'ativo' || d.id === a.coordenador).map(d => <option key={d.id} value={d.id}>{d.nome || 'Docente novo'}{d.vinculo === 'externo' ? ' (externo)' : ''}</option>)}
+          </select>
+        </Campo>
+      )}
       {modular(c) && <CamposModulo proj={proj} aula={a} mudar={modulo => set({ modulo })} />}
       {!a.moduloLivre && !temPartes(a) && (
         <div className="horario-card">

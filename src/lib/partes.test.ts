@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import medicina from '../data/exemplo-medicina.json'
 import type { Projeto } from './types'
-import { aulasEsperadas, criarSemestre, migrar, situacaoCelulas, validar } from './model'
+import { aulasEsperadas, criarSemestre, distribuicaoCH, migrar, situacaoCelulas, sugereModuloLivre, validar } from './model'
 import { dividir, horariosDoDocente, juntar, partesDoDocente, sincronizar } from './partes'
 import { docentesPorParte, textoCelula } from './exportar'
 
@@ -55,6 +55,20 @@ describe('partes do componente', () => {
     expect(c.partes).toBeUndefined()
     expect(c.horarios.sort()).toEqual([...a.horarios].sort())
   })
+  it('coordenação de componente não conta na CH e aparece como função', () => {
+    const p = med(), s = p.semestres[0]
+    const ana = distribuicaoCH(p, s).comAulas.find(l => l.docente.id === 'd0')!
+    expect(ana.total).toBe(126)
+    expect(ana.funcao).toBe('Coord. MED101, MED102, MED103')
+    expect(distribuicaoCH(p, s).comAulas.find(l => l.docente.id === 'd9')!.funcao).toBe('Coord. geral do internato; Coord. INT901')
+  })
+  it('internato entra como módulo livre, sem horário', () => {
+    const s = med().semestres[0]
+    const int = s.aulas.filter(a => a.codigo.startsWith('INT'))
+    expect(int.length).toBe(14)
+    expect(int.every(a => a.moduloLivre && !a.horarios.length)).toBe(true)
+    expect(sugereModuloLivre('Internato em Pediatria I')).toBe(true)
+  })
   it('semestre novo sem horários limpa também os das partes', () => {
     const p = med()
     const s = criarSemestre(p, '2027.2', p.semestres[0].id, { horarios: false })
@@ -65,6 +79,6 @@ describe('partes do componente', () => {
   it('documentos dizem a parte de cada célula e os docentes de cada parte', () => {
     const p = med(), a = p.semestres[0].aulas.find(x => x.codigo === 'MED101')!
     expect(textoCelula(p, a, a.partes![0].horarios[0])).toBe('MED101 INTRODUÇÃO AO ESTUDO DA MEDICINA · Tutorial (3 grupos) (01/03 a 02/04)')
-    expect(docentesPorParte(p, a)).toMatch(/^Tutorial: Profa\. Ana Paula \(36h, A\), .* · Morfofuncional: .*\(18h\)/)
+    expect(docentesPorParte(p, a)).toMatch(/^Coordenação: Profa\. Ana Paula · Tutorial: Profa\. Ana Paula \(36h, A\), .* · Morfofuncional: .*\(18h\)/)
   })
 })

@@ -31,7 +31,7 @@ export function FaixaModulos({ proj, sem, modulos, atual, onEscolher, onDatas }:
                 <span className="mono">{a.codigo} · {a.ch}h</span>
                 <b>{a.nome}</b>
                 <span className="fm-datas">{w ? <>{textoDatas(m)} <small>{plural(w, 'semana', 'semanas')}</small></> : datasCompletas(m) ? 'Fim antes do início' : 'Datas a definir'}</span>
-                <small className="fm-doc">{choque ? 'Sobrepõe outro módulo no mesmo horário' : a.alocacao.length ? a.alocacao.slice(0, 3).map(x => nomeDocente(docs.get(x.docente))).join(', ') + (a.alocacao.length > 3 ? ` e mais ${a.alocacao.length - 3}` : '') : 'Docente a definir'}</small>
+                <small className="fm-doc">{choque ? 'Sobrepõe outro módulo no mesmo horário' : (a.coordenador ? `Coord. ${nomeDocente(docs.get(a.coordenador))} · ` : '') + (a.alocacao.length ? a.alocacao.slice(0, 3).map(x => nomeDocente(docs.get(x.docente))).join(', ') + (a.alocacao.length > 3 ? ` e mais ${a.alocacao.length - 3}` : '') : 'Docente a definir')}</small>
               </button>
             )
           })}

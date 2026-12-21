@@ -392,6 +392,14 @@ export function validar(p: Projeto, s: Semestre): Problema[] {
     }
   }
 
+  // coordenação de componente com docente fora do cadastro ou afastado
+  for (const a of s.aulas) {
+    if (!a.coordenador) continue
+    const d = doc.get(a.coordenador)
+    if (!d || d.situacao !== 'ativo') probs.push({ id: `coord:${a.id}:${a.coordenador}`, nivel: 'aviso', tipo: 'Coordenação indisponível',
+      texto: `${nomeA(a)}: ${d ? `${nomeDocente(d)} (${d.situacao}) coordena o componente` : 'a coordenação aponta para um docente que não está no cadastro'}`, aulaIds: [a.id], turmaId: a.turmas[0] })
+  }
+
   // função registrada para docente sem componente (ex.: função copiada de outro semestre)
   for (const d of p.docentes) {
     const f = s.funcoes?.[d.id]
@@ -524,6 +532,11 @@ export interface LinhaCH {
   funcao: string
   status: StatusCH
 }
+/** Função registrada na aba Docentes e as coordenações de componente, que não contam na CH */
+export function funcoesDoDocente(s: Semestre, docente: string) {
+  const coords = s.aulas.filter(a => a.coordenador === docente).map(a => a.codigo || a.nome)
+  return [s.funcoes?.[docente] ?? '', coords.length ? `Coord. ${coords.join(', ')}` : ''].filter(x => x.trim()).join('; ')
+}
 export function distribuicaoCH(p: Projeto, s: Semestre) {
   const linhas: LinhaCH[] = p.docentes.filter(d => d.vinculo === 'curso').map(d => {
     const itens = s.aulas.filter(a => a.alocacao.some(x => x.docente === d.id))
@@ -534,7 +547,7 @@ export function distribuicaoCH(p: Projeto, s: Semestre) {
     const total = graduacao + pos
     const semanais = Math.round((total / (modular(p.config) ? p.config.semanasLetivas || 18 : p.config.chPorAulaSemanal || 15)) * 10) / 10
     const prevista = s.chPrevista?.[d.id] ?? 0
-    const funcao = s.funcoes?.[d.id] ?? ''
+    const funcao = funcoesDoDocente(s, d.id)
     const reducao = !!s.reducaoPaid?.[d.id]
     const abaixoMinimo = d.situacao === 'ativo' && !reducao && total < minimoEnsino(p.config)
     let status: StatusCH = prevista > 0 ? (prevista === total ? 'confere' : 'diverge') : 'sem-prevista'
@@ -568,7 +581,7 @@ export function rotuloStatus(l: LinhaCH) {
 }
 
 // ---------------- módulo livre ----------------
-const RE_MODULO_LIVRE = /(est[aá]gio|pr[aá]tica de ensino|atividade (acad[eê]mica|curricular) de extens|trabalho de conclus|\btcc\b|atividades complementares|\bacc\b)/i
+const RE_MODULO_LIVRE = /(est[aá]gio|internato|pr[aá]tica de ensino|atividade (acad[eê]mica|curricular) de extens|trabalho de conclus|\btcc\b|atividades complementares|\bacc\b)/i
 export const sugereModuloLivre = (nome: string) => RE_MODULO_LIVRE.test(nome || '')
 
 /** Ajustes em projetos salvos por versões anteriores do app */

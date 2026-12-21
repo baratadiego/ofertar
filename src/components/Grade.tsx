@@ -354,7 +354,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
         )
       })()}
 
-      {ehModular && <FaixaModulos proj={proj} sem={sem} modulos={modulos} atual={modAtual?.id} onEscolher={id => { setModSel(id); setAulaSel(null) }} onDatas={() => setDatasAberto(true)} />}
+      {ehModular && (modulos.length > 0 || aulasTurma.some(a => !a.moduloLivre)) && <FaixaModulos proj={proj} sem={sem} modulos={modulos} atual={modAtual?.id} onEscolher={id => { setModSel(id); setAulaSel(null) }} onDatas={() => setDatasAberto(true)} />}
       {datasAberto && <DatasModal proj={proj} sem={sem} turmaId={turma.id} mudarSem={mudarSem} onFechar={() => setDatasAberto(false)} onSalvo={m => { setDatasAberto(false); setMovido(m) }} />}
 
       <div className={`mesa ${recC ? 'rec-c' : ''}`}>

@@ -86,6 +86,8 @@ export interface Aula {
   obs: string
   /** módulo com início e fim (AAAA-MM-DD, vazio = a definir); ausente = dura o semestre todo. Só vale em curso modular. */
   modulo?: { inicio: string; fim: string }
+  /** docente que coordena o componente (ex.: coordenação de módulo ou de internato); não conta na CH */
+  coordenador?: string
   /** partes do componente; com partes, horarios e alocacao do componente são a soma delas */
   partes?: Parte[]
 }

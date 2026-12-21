@@ -16,7 +16,7 @@
     "coordenador": "Ana Paula Moreira (exemplo)"
    }
   ],
-  "niveis": 8,
+  "niveis": 12,
   "chPorAulaSemanal": 15,
   "chMinimaEnsino": 120,
   "dias": [
@@ -372,6 +372,104 @@
       "ch": 135,
       "nivel": 8,
       "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT901",
+      "nome": "Internato em Clínica Médica I",
+      "ch": 240,
+      "nivel": 9,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT902",
+      "nome": "Internato em Cirurgia Geral I",
+      "ch": 240,
+      "nivel": 9,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT903",
+      "nome": "Internato em Pediatria I",
+      "ch": 240,
+      "nivel": 9,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT904",
+      "nome": "Internato em Ginecologia e Obstetrícia I",
+      "ch": 240,
+      "nivel": 9,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1001",
+      "nome": "Internato em Saúde Coletiva I",
+      "ch": 240,
+      "nivel": 10,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1002",
+      "nome": "Internato em Saúde Mental I",
+      "ch": 240,
+      "nivel": 10,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1003",
+      "nome": "Internato em Urgência e Emergência I",
+      "ch": 240,
+      "nivel": 10,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1101",
+      "nome": "Internato em Clínica Médica II",
+      "ch": 210,
+      "nivel": 11,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1102",
+      "nome": "Internato em Cirurgia Geral II",
+      "ch": 210,
+      "nivel": 11,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1103",
+      "nome": "Internato em Pediatria II",
+      "ch": 210,
+      "nivel": 11,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1104",
+      "nome": "Internato em Ginecologia e Obstetrícia II",
+      "ch": 210,
+      "nivel": 11,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1201",
+      "nome": "Internato em Saúde Coletiva II",
+      "ch": 210,
+      "nivel": 12,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1202",
+      "nome": "Internato em Saúde Mental II",
+      "ch": 210,
+      "nivel": 12,
+      "natureza": "obrigatoria"
+     },
+     {
+      "codigo": "INT1203",
+      "nome": "Internato em Urgência e Emergência II",
+      "ch": 210,
+      "nivel": 12,
+      "natureza": "obrigatoria"
      }
     ]
    }
@@ -586,6 +684,32 @@
      "habilitacao": "MED",
      "nota": "Quarta-feira: área verde (estudo livre ou reposição).",
      "entrada": 2
+    },
+    {
+     "id": "2023-MED",
+     "ingresso": 2023,
+     "habilitacao": "MED",
+     "nota": "Internato: escala de rodízio montada pelos internos."
+    },
+    {
+     "id": "2022.2-MED",
+     "ingresso": 2022,
+     "habilitacao": "MED",
+     "nota": "Internato: escala de rodízio montada pelos internos.",
+     "entrada": 2
+    },
+    {
+     "id": "2022-MED",
+     "ingresso": 2022,
+     "habilitacao": "MED",
+     "nota": "Internato: escala de rodízio montada pelos internos."
+    },
+    {
+     "id": "2021.2-MED",
+     "ingresso": 2021,
+     "habilitacao": "MED",
+     "nota": "Internato: escala de rodízio montada pelos internos.",
+     "entrada": 2
     }
    ],
    "aulas": [
@@ -717,7 +841,8 @@
         "3-T4"
        ]
       }
-     ]
+     ],
+     "coordenador": "d0"
     },
     {
      "id": "m002",
@@ -847,7 +972,8 @@
         "3-T4"
        ]
       }
-     ]
+     ],
+     "coordenador": "d0"
     },
     {
      "id": "m003",
@@ -975,7 +1101,8 @@
         "4-T5"
        ]
       }
-     ]
+     ],
+     "coordenador": "d0"
     },
     {
      "id": "m004",
@@ -1163,7 +1290,8 @@
         "4-T5"
        ]
       }
-     ]
+     ],
+     "coordenador": "d8"
     },
     {
      "id": "m007",
@@ -1293,7 +1421,8 @@
         "3-T4"
        ]
       }
-     ]
+     ],
+     "coordenador": "d8"
     },
     {
      "id": "m008",
@@ -1423,7 +1552,8 @@
         "3-T4"
        ]
       }
-     ]
+     ],
+     "coordenador": "d8"
     },
     {
      "id": "m009",
@@ -3140,12 +3270,242 @@
      "colegiado": "",
      "optativa": false,
      "obs": ""
+    },
+    {
+     "id": "m041",
+     "codigo": "INT901",
+     "nome": "Internato em Clínica Médica I",
+     "ch": 240,
+     "turmas": [
+      "2023-MED"
+     ],
+     "alocacao": [
+      {
+       "docente": "d9",
+       "ch": 60
+      }
+     ],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": "",
+     "coordenador": "d9"
+    },
+    {
+     "id": "m042",
+     "codigo": "INT902",
+     "nome": "Internato em Cirurgia Geral I",
+     "ch": 240,
+     "turmas": [
+      "2023-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m043",
+     "codigo": "INT903",
+     "nome": "Internato em Pediatria I",
+     "ch": 240,
+     "turmas": [
+      "2023-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m044",
+     "codigo": "INT904",
+     "nome": "Internato em Ginecologia e Obstetrícia I",
+     "ch": 240,
+     "turmas": [
+      "2023-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m045",
+     "codigo": "INT1001",
+     "nome": "Internato em Saúde Coletiva I",
+     "ch": 240,
+     "turmas": [
+      "2022.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m046",
+     "codigo": "INT1002",
+     "nome": "Internato em Saúde Mental I",
+     "ch": 240,
+     "turmas": [
+      "2022.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m047",
+     "codigo": "INT1003",
+     "nome": "Internato em Urgência e Emergência I",
+     "ch": 240,
+     "turmas": [
+      "2022.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m048",
+     "codigo": "INT1101",
+     "nome": "Internato em Clínica Médica II",
+     "ch": 210,
+     "turmas": [
+      "2022-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m049",
+     "codigo": "INT1102",
+     "nome": "Internato em Cirurgia Geral II",
+     "ch": 210,
+     "turmas": [
+      "2022-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m050",
+     "codigo": "INT1103",
+     "nome": "Internato em Pediatria II",
+     "ch": 210,
+     "turmas": [
+      "2022-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m051",
+     "codigo": "INT1104",
+     "nome": "Internato em Ginecologia e Obstetrícia II",
+     "ch": 210,
+     "turmas": [
+      "2022-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m052",
+     "codigo": "INT1201",
+     "nome": "Internato em Saúde Coletiva II",
+     "ch": 210,
+     "turmas": [
+      "2021.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m053",
+     "codigo": "INT1202",
+     "nome": "Internato em Saúde Mental II",
+     "ch": 210,
+     "turmas": [
+      "2021.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
+    },
+    {
+     "id": "m054",
+     "codigo": "INT1203",
+     "nome": "Internato em Urgência e Emergência II",
+     "ch": 210,
+     "turmas": [
+      "2021.2-MED"
+     ],
+     "alocacao": [],
+     "horarios": [],
+     "moduloLivre": true,
+     "externo": false,
+     "colegiado": "",
+     "optativa": false,
+     "obs": ""
     }
    ],
    "chPrevista": {},
    "chPos": {},
    "funcoes": {
-    "d0": "Coord. do MED101"
+    "d9": "Coord. geral do internato"
    },
    "reducaoPaid": {},
    "pendencias": [],

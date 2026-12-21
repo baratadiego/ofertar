@@ -50,11 +50,11 @@ describe('datas dos módulos', () => {
 })
 
 describe('curso modular de exemplo', () => {
-  it('não tem choque nem turma repetida e cobre do 1º ao 8º período', () => {
+  it('não tem choque nem turma repetida e cobre do 1º ao 12º período', () => {
     const p = med(), s = p.semestres[0]
     expect(choques(p)).toEqual([])
-    expect(new Set(s.turmas.map(t => t.id)).size).toBe(8)
-    expect(s.turmas.map(t => periodoDaTurma(s, t)).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    expect(new Set(s.turmas.map(t => t.id)).size).toBe(12)
+    expect(s.turmas.map(t => periodoDaTurma(s, t)).sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
     expect(turmaCurta(p.config, '2026.2-MED')).toBe('T2026.2')
     expect(rotuloTurma(p.config, s, s.turmas[0], true)).toContain('2027.1')
   })
@@ -94,7 +94,7 @@ describe('semestre novo', () => {
     const p = med(), base = p.semestres[0]
     expect(podeReaproveitar(p.config, base, { periodo: 2 })).toBe(true)
     const n = criarSemestre(p, '2027.2', base.id)
-    expect(n.turmas.map(t => periodoDaTurma(n, t)).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    expect(n.turmas.map(t => periodoDaTurma(n, t)).sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
     const m101 = n.aulas.find(a => a.codigo === 'MED101')!
     expect(m101.turmas).toEqual(['2027.2-MED'])
     expect(m101.modulo).toEqual({ inicio: '', fim: '' })

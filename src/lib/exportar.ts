@@ -58,8 +58,9 @@ export function textoCelula(proj: Projeto, a: Aula, cel?: string) {
   return `${a.codigo} ${a.nome.toUpperCase()} ${a.ch}h · ${pts} – ${docs || 'A definir'}`
 }
 /** Docentes do componente para as tabelas: com partes, agrupados por parte (e grupo) */
-export function docentesPorParte(proj: Projeto, a: Aula) {
+export function docentesPorParte(proj: Projeto, a: Aula): string {
   const nome = (id: string) => nomeDocente(proj.docentes.find(d => d.id === id))
+  if (a.coordenador) return `Coordenação: ${nome(a.coordenador)} · ${docentesPorParte(proj, { ...a, coordenador: undefined })}`
   if (!temPartes(a)) return a.alocacao.map(x => `${nome(x.docente)} (${x.ch}h)`).join(', ') || 'A definir'
   return a.partes.map(p => `${p.nome}: ${p.alocacao.map(x => `${nome(x.docente)} (${x.ch}h${nGrupos(p) > 1 && x.grupo ? `, ${letraGrupo(x.grupo)}` : ''})`).join(', ') || 'a definir'}`).join(' · ')
 }
