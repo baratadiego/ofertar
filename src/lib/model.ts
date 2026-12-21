@@ -1,5 +1,6 @@
-import type { Aula, Config, Docente, Matriz, Problema, Projeto, Semestre, Turma, ComponenteMatriz } from './types'
+import type { Aula, Config, Docente, Matriz, Parte, Problema, Projeto, Semestre, Turma, ComponenteMatriz } from './types'
 import { coincidem, datasCompletas, datasValidas, duasEntradas, gruposSimultaneos, idTurma, ingressosDoSemestre, lerIdTurma, modular, moduloDe, ordemTurmas, periodoDaAula, periodoNoSemestre, rotuloIngresso, semanasDe } from './modular'
+import { chParaDistribuir, gruposSemDocente, horariosDoDocente, letraGrupo, nGrupos, partesSobrepostas, temPartes } from './partes'
 
 export const uid = (p = 'x') => p + Math.random().toString(36).slice(2, 9)
 
@@ -126,12 +127,16 @@ export function resumoHorarios(c: Config, horarios: string[]) {
 }
 
 /** Aulas por semana que a CH pede. Num módulo, a CH é dada dentro das semanas dele (0 enquanto não houver datas). */
-export function aulasEsperadas(c: Config, a: Aula) {
+/** Aulas por semana que a CH pede. Com partes, a soma das partes (cada uma pela sua CH). */
+export function aulasEsperadas(c: Config, a: Aula): number {
+  if (temPartes(a)) return a.partes.reduce((t, p) => t + aulasEsperadasParte(c, a, p), 0)
   const m = moduloDe(c, a)
   if (m) { const w = semanasDe(m); return w ? Math.round(a.ch / w) : 0 }
   if (modular(c)) return Math.round(a.ch / (c.semanasLetivas || 18))
   return Math.round((a.ch / (c.chPorAulaSemanal || 15)) * 10) / 10
 }
+
+export const aulasEsperadasParte = (c: Config, a: Aula, p: Parte) => aulasEsperadas(c, { ...a, ch: p.ch, partes: undefined })
 
 export function chAlocada(s: Semestre, docenteId: string) {
   return s.aulas.reduce((acc, a) => acc + a.alocacao.filter(x => x.docente === docenteId).reduce((x, y) => x + (+y.ch || 0), 0), 0)
@@ -168,16 +173,19 @@ export function docenteIndisponivelEm(c: Config, d: Docente | undefined, cel: st
  * estão livres, "ocupada" quando a turma ou algum docente já tem outra aula, e
  * "indisponivel" quando algum docente marcou o dia e o turno como indisponível.
  */
-export function situacaoCelulas(p: Projeto, s: Semestre, aula: Aula): Map<string, 'livre' | 'ocupada' | 'indisponivel'> {
+export function situacaoCelulas(p: Projeto, s: Semestre, aula: Aula, parteId?: string): Map<string, 'livre' | 'ocupada' | 'indisponivel'> {
   const c = p.config
   const doc = new Map(p.docentes.map(d => [d.id, d]))
-  const docentes = aula.alocacao.map(x => x.docente)
+  const parte = aula.partes?.find(x => x.id === parteId)
+  const docentes = (parte ?? aula).alocacao.map(x => x.docente)
   const ocupadas = new Set<string>()
+  // marcando uma parte: as outras partes do componente ocupam a turma
+  if (parte) for (const q of aula.partes!) if (q !== parte) q.horarios.forEach(h => ocupadas.add(h))
   for (const a of s.aulas) {
     if (a.id === aula.id || a.moduloLivre || !coincidem(c, a, aula)) continue
     const mesmaTurma = !aula.optativa && !a.optativa && a.turmas.some(t => aula.turmas.includes(t))
-    const mesmoDocente = a.alocacao.some(x => docentes.includes(x.docente))
-    if (mesmaTurma || mesmoDocente) a.horarios.forEach(h => ocupadas.add(h))
+    if (mesmaTurma) a.horarios.forEach(h => ocupadas.add(h))
+    else for (const d of docentes) horariosDoDocente(a, d).forEach(h => ocupadas.add(h))
   }
   const r = new Map<string, 'livre' | 'ocupada' | 'indisponivel'>()
   c.dias.forEach((_, d) => {
@@ -202,7 +210,7 @@ export function validar(p: Projeto, s: Semestre): Problema[] {
     if (a.moduloLivre) continue
     for (const al of a.alocacao) {
       const m = porDocente.get(al.docente) ?? new Map<string, Aula[]>()
-      for (const h of a.horarios) m.set(h, [...(m.get(h) ?? []), a])
+      for (const h of horariosDoDocente(a, al.docente)) m.set(h, [...(m.get(h) ?? []), a])
       porDocente.set(al.docente, m)
     }
   }
@@ -255,7 +263,7 @@ export function validar(p: Projeto, s: Semestre): Problema[] {
     if (a.moduloLivre) continue
     for (const al of a.alocacao) {
       const d = doc.get(al.docente)
-      const cels = a.horarios.filter(h => docenteIndisponivelEm(c, d, h))
+      const cels = horariosDoDocente(a, al.docente).filter(h => docenteIndisponivelEm(c, d, h))
       if (!cels.length) continue
       probs.push({
         id: `indisp-turno:${a.id}:${al.docente}`, nivel: 'aviso', tipo: 'Fora da disponibilidade do docente',
@@ -279,7 +287,19 @@ export function validar(p: Projeto, s: Semestre): Problema[] {
       })
     }
     // carga semanal
-    if (!a.moduloLivre && a.ch > 0) {
+    if (temPartes(a)) {
+      const soma = a.partes.reduce((t, p) => t + (+p.ch || 0), 0)
+      if (soma !== a.ch) probs.push({ id: `partes-ch:${a.id}:${soma}`, nivel: 'aviso', tipo: 'Partes ≠ CH do componente', texto: `${nomeA(a)}: as partes somam ${soma}h e o componente tem ${a.ch}h`, aulaIds: [a.id], turmaId: t0 })
+      for (const x of partesSobrepostas(a)) probs.push({ id: `partes-juntas:${a.id}:${x.a.id}:${x.b.id}`, nivel: 'aviso', tipo: 'Partes no mesmo horário',
+        texto: `${nomeA(a)}: ${x.a.nome} e ${x.b.nome} estão no mesmo horário`, detalhe: `${x.cels.map(h => rotuloCelula(c, h)).join(', ')} · a turma não pode estar nas duas, a menos que cada grupo faça uma parte`, aulaIds: [a.id], turmaId: t0, celulas: x.cels })
+      for (const p of a.moduloLivre ? [] : a.partes) {
+        const esp = aulasEsperadasParte(c, a, p), w = mod ? semanasDe(mod) : 0
+        if (!p.ch) continue
+        if (!p.horarios.length) probs.push({ id: `sem-horario:${a.id}:${p.id}`, nivel: 'aviso', tipo: 'Sem horário', texto: `${nomeA(a)} · ${p.nome} ainda não tem horário`, aulaIds: [a.id], turmaId: t0 })
+        else if ((!mod || w) && p.horarios.length !== esp) probs.push({ id: `carga:${a.id}:${p.id}:${p.horarios.length}${w ? `:${w}` : ''}`, nivel: 'aviso', tipo: 'Aulas por semana ≠ CH',
+          texto: `${nomeA(a)} · ${p.nome}: ${p.horarios.length} aulas/semana para ${p.ch}h${w ? ` em ${w} semana${w > 1 ? 's' : ''}` : ''} (esperado ${esp})`, aulaIds: [a.id], turmaId: t0 })
+      }
+    } else if (!a.moduloLivre && a.ch > 0) {
       const esp = aulasEsperadas(c, a)
       const w = mod ? semanasDe(mod) : 0
       if (a.horarios.length === 0) {
@@ -291,6 +311,15 @@ export function validar(p: Projeto, s: Semestre): Problema[] {
           aulaIds: [a.id], turmaId: t0,
         })
       }
+    }
+    // partes e grupos sem docente, ou com CH que não fecha (o componente inteiro sem docente cai na regra de baixo)
+    if (temPartes(a) && a.alocacao.length) for (const p of a.partes) {
+      const faltam = gruposSemDocente(p)
+      if (faltam.length) probs.push({ id: `sem-docente:${a.id}:${p.id}:${faltam.join('')}`, nivel: 'aviso', tipo: 'Docente a definir',
+        texto: `${nomeA(a)} · ${p.nome}${nGrupos(p) > 1 ? `, grupo${faltam.length > 1 ? 's' : ''} ${faltam.map(letraGrupo).join(', ')}` : ''} (${a.turmas.map(x => turmaCurta(c, x)).join(' + ')})`, aulaIds: [a.id], turmaId: t0 })
+      const soma = p.alocacao.reduce((t, x) => t + (+x.ch || 0), 0)
+      if (!faltam.length && soma !== chParaDistribuir(p)) probs.push({ id: `parte-ch:${a.id}:${p.id}:${soma}`, nivel: 'aviso', tipo: 'CH dos docentes ≠ CH da parte',
+        texto: `${nomeA(a)} · ${p.nome}: docentes somam ${soma}h; esperado ${chParaDistribuir(p)}h${nGrupos(p) > 1 ? ` (${p.ch}h em cada um dos ${nGrupos(p)} grupos)` : ''}`, aulaIds: [a.id], turmaId: t0 })
     }
     // sem docente
     if (a.alocacao.length === 0) {
@@ -465,7 +494,7 @@ export function criarSemestre(p: Projeto, rotulo: string, baseId: string | null,
       for (const a of levarComps ? base.aulas : []) {
         const nts = a.turmas.map(destino).filter(x => ids.has(x))
         if (!nts.length) continue
-        novo.aulas.push({ ...structuredClone(a), id: uid('a'), turmas: nts, ...(levarHorarios ? {} : { horarios: [] }), ...(a.modulo ? { modulo: { inicio: '', fim: '' } } : {}) })
+        novo.aulas.push({ ...structuredClone(a), id: uid('a'), turmas: nts, ...(levarHorarios ? {} : { horarios: [], ...(a.partes ? { partes: a.partes.map(p => ({ ...structuredClone(p), horarios: [] })) } : {}) }), ...(a.modulo ? { modulo: { inicio: '', fim: '' } } : {}) })
       }
       novo.chPrevista = {}
     }
@@ -593,11 +622,11 @@ export function componentesDeOutrosColegiados(p: Projeto, s: Semestre) {
 
 // ---------------- quadro de ofertas para o Departamento ----------------
 /** Código de horário no padrão SIGAA por dia: { 1: 'M1234', 3: 'T12 N12' } (índice do dia como em config.dias) */
-export function horarioSigaaPorDia(c: Config, a: Aula): Record<number, string> {
+export function horarioSigaaPorDia(c: Config, a: Aula, horarios = a.horarios): Record<number, string> {
   const porDia: Record<number, string[]> = {}
   for (const tn of c.turnos) {
     for (let d = 0; d < c.dias.length; d++) {
-      const nums = tn.slots.map((sl, i) => (a.horarios.includes(`${d}-${sl.id}`) ? String(i + 1) : '')).filter(Boolean)
+      const nums = tn.slots.map((sl, i) => (horarios.includes(`${d}-${sl.id}`) ? String(i + 1) : '')).filter(Boolean)
       if (nums.length) (porDia[d] ??= []).push(tn.id + nums.join(''))
     }
   }

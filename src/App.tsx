@@ -14,6 +14,7 @@ import { BoasVindas, type ResumoAbertura } from './components/Abertura'
 import { Icone } from './components/Icones'
 import { migrar, periodoDaTurma, rotuloTurma } from './lib/model'
 import { ordemTurmas } from './lib/modular'
+import { sincronizar } from './lib/partes'
 import exemploMedicina from './data/exemplo-medicina.json'
 
 type Aba = 'inicio' | 'grade' | 'docentes' | 'matriz' | 'pendencias' | 'versoes' | 'exportar' | 'config'
@@ -56,6 +57,7 @@ export default function App() {
   const [semId, setSemIdRaw] = useState<string>(() => pref('semestre') ?? '')
   const [turmaSel, setTurmaSel] = useState('')
   const [aulaSel, setAulaSel] = useState<string | null>(null)
+  const [parteSel, setParteSel] = useState<string | null>(null)
   const [editor, setEditor] = useState<{ id: string | null; preset?: Preset } | null>(null)
   const [toast, setToast] = useState<{ texto: string; erro: boolean; acao?: OpcoesAviso['acao'] } | null>(null)
   const toastT = useRef(0)
@@ -318,8 +320,8 @@ export default function App() {
         </header>
         <main className="conteudo">
           {aba === 'inicio' && <Inicio proj={proj} sem={sem} mudarSem={mudarSem} problemas={problemas} irTurma={irPara} irAba={a => irAba(a)} />}
-          {aba === 'grade' && <GradeView proj={proj} sem={sem} mudarSem={mudarSem} problemas={problemas} turmaSel={turmaAtual} setTurmaSel={setTurmaSel} aulaSel={aulaSel} setAulaSel={setAulaSel}
-            alternarHorario={(id, cel) => mudarSem(s => { const a = s.aulas.find(x => x.id === id)!; a.horarios = a.horarios.includes(cel) ? a.horarios.filter(h => h !== cel) : [...a.horarios, cel] })}
+          {aba === 'grade' && <GradeView proj={proj} sem={sem} mudarSem={mudarSem} problemas={problemas} turmaSel={turmaAtual} setTurmaSel={setTurmaSel} aulaSel={aulaSel} setAulaSel={setAulaSel} parteSel={parteSel} setParteSel={setParteSel}
+            alternarHorario={(id, cel, parteId) => mudarSem(s => { const a = s.aulas.find(x => x.id === id)!; const alvo = a.partes?.find(p => p.id === parteId) ?? a; alvo.horarios = alvo.horarios.includes(cel) ? alvo.horarios.filter(h => h !== cel) : [...alvo.horarios, cel]; sincronizar(a) })}
             abrirEditor={(id, preset) => setEditor({ id, preset })} />}
           {aba === 'docentes' && <DocentesView proj={proj} sem={sem} mudar={mudar} mudarSem={mudarSem} irPara={irPara} />}
           {aba === 'matriz' && <MatrizView proj={proj} sem={sem} turmaSel={turmaAtual} setTurmaSel={setTurmaSel} abrirEditor={(id, preset) => setEditor({ id, preset })} />}
@@ -341,7 +343,8 @@ export default function App() {
           setEditor(null)
           if (!a.moduloLivre && a.horarios.length === 0 && a.turmas.length) { setTurmaSel(a.turmas.includes(turmaAtual) ? turmaAtual : a.turmas[0]); setAulaSel(a.id); setAba('grade') }
         }}
-        onMarcarNaGrade={(a: Aula, novo?: Docente) => {
+        onMarcarNaGrade={(a: Aula, novo?: Docente, parteId?: string) => {
+          setParteSel(parteId ?? null)
           mudar(p => {
             if (novo) p.docentes.push(novo)
             const s = p.semestres.find(x => x.id === sem.id)!

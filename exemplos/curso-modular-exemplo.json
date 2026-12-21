@@ -628,30 +628,96 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-03-01",
       "fim": "2027-04-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p001t",
+       "nome": "Tutorial",
+       "ch": 36,
+       "grupos": 3,
+       "alocacao": [
+        {
+         "docente": "d0",
+         "ch": 36,
+         "grupo": 1
+        },
+        {
+         "docente": "d1",
+         "ch": 36,
+         "grupo": 2
+        },
+        {
+         "docente": "d2",
+         "ch": 36,
+         "grupo": 3
+        }
+       ],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p001m",
+       "nome": "Morfofuncional",
+       "ch": 54,
+       "alocacao": [
+        {
+         "docente": "d3",
+         "ch": 18
+        },
+        {
+         "docente": "d4",
+         "ch": 18
+        },
+        {
+         "docente": "d5",
+         "ch": 18
+        }
+       ],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m002",
@@ -692,30 +758,96 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-04-05",
       "fim": "2027-05-14"
-     }
+     },
+     "partes": [
+      {
+       "id": "p002t",
+       "nome": "Tutorial",
+       "ch": 42,
+       "grupos": 3,
+       "alocacao": [
+        {
+         "docente": "d0",
+         "ch": 42,
+         "grupo": 1
+        },
+        {
+         "docente": "d1",
+         "ch": 42,
+         "grupo": 2
+        },
+        {
+         "docente": "d2",
+         "ch": 42,
+         "grupo": 3
+        }
+       ],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p002m",
+       "nome": "Morfofuncional",
+       "ch": 63,
+       "alocacao": [
+        {
+         "docente": "d3",
+         "ch": 21
+        },
+        {
+         "docente": "d4",
+         "ch": 21
+        },
+        {
+         "docente": "d5",
+         "ch": 21
+        }
+       ],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m003",
@@ -756,14 +888,14 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
@@ -774,11 +906,76 @@
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-05-17",
       "fim": "2027-07-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p003t",
+       "nome": "Tutorial",
+       "ch": 48,
+       "grupos": 3,
+       "alocacao": [
+        {
+         "docente": "d0",
+         "ch": 48,
+         "grupo": 1
+        },
+        {
+         "docente": "d1",
+         "ch": 48,
+         "grupo": 2
+        },
+        {
+         "docente": "d2",
+         "ch": 48,
+         "grupo": 3
+        }
+       ],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p003m",
+       "nome": "Morfofuncional",
+       "ch": 72,
+       "alocacao": [
+        {
+         "docente": "d3",
+         "ch": 24
+        },
+        {
+         "docente": "d4",
+         "ch": 24
+        },
+        {
+         "docente": "d5",
+         "ch": 24
+        }
+       ],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5"
+       ]
+      }
+     ]
     },
     {
      "id": "m004",
@@ -879,14 +1076,14 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
@@ -897,11 +1094,76 @@
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-03-01",
       "fim": "2027-04-16"
-     }
+     },
+     "partes": [
+      {
+       "id": "p006t",
+       "nome": "Tutorial",
+       "ch": 48,
+       "grupos": 3,
+       "alocacao": [
+        {
+         "docente": "d8",
+         "ch": 48,
+         "grupo": 1
+        },
+        {
+         "docente": "d9",
+         "ch": 48,
+         "grupo": 2
+        },
+        {
+         "docente": "d10",
+         "ch": 48,
+         "grupo": 3
+        }
+       ],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p006m",
+       "nome": "Morfofuncional",
+       "ch": 72,
+       "alocacao": [
+        {
+         "docente": "d11",
+         "ch": 24
+        },
+        {
+         "docente": "d12",
+         "ch": 24
+        },
+        {
+         "docente": "d13",
+         "ch": 24
+        }
+       ],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5"
+       ]
+      }
+     ]
     },
     {
      "id": "m007",
@@ -942,30 +1204,96 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-04-19",
       "fim": "2027-05-28"
-     }
+     },
+     "partes": [
+      {
+       "id": "p007t",
+       "nome": "Tutorial",
+       "ch": 42,
+       "grupos": 3,
+       "alocacao": [
+        {
+         "docente": "d8",
+         "ch": 42,
+         "grupo": 1
+        },
+        {
+         "docente": "d9",
+         "ch": 42,
+         "grupo": 2
+        },
+        {
+         "docente": "d10",
+         "ch": 42,
+         "grupo": 3
+        }
+       ],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p007m",
+       "nome": "Morfofuncional",
+       "ch": 63,
+       "alocacao": [
+        {
+         "docente": "d11",
+         "ch": 21
+        },
+        {
+         "docente": "d12",
+         "ch": 21
+        },
+        {
+         "docente": "d13",
+         "ch": 21
+        }
+       ],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m008",
@@ -1006,30 +1334,96 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-05-31",
       "fim": "2027-07-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p008t",
+       "nome": "Tutorial",
+       "ch": 36,
+       "grupos": 3,
+       "alocacao": [
+        {
+         "docente": "d8",
+         "ch": 36,
+         "grupo": 1
+        },
+        {
+         "docente": "d9",
+         "ch": 36,
+         "grupo": 2
+        },
+        {
+         "docente": "d10",
+         "ch": 36,
+         "grupo": 3
+        }
+       ],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p008m",
+       "nome": "Morfofuncional",
+       "ch": 54,
+       "alocacao": [
+        {
+         "docente": "d11",
+         "ch": 18
+        },
+        {
+         "docente": "d12",
+         "ch": 18
+        },
+        {
+         "docente": "d13",
+         "ch": 18
+        }
+       ],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m009",
@@ -1105,30 +1499,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-03-01",
       "fim": "2027-04-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p011t",
+       "nome": "Tutorial",
+       "ch": 36,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p011m",
+       "nome": "Morfofuncional",
+       "ch": 54,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m012",
@@ -1144,30 +1575,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-04-05",
       "fim": "2027-05-14"
-     }
+     },
+     "partes": [
+      {
+       "id": "p012t",
+       "nome": "Tutorial",
+       "ch": 42,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p012m",
+       "nome": "Morfofuncional",
+       "ch": 63,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m013",
@@ -1183,14 +1651,14 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
@@ -1201,11 +1669,47 @@
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-05-17",
       "fim": "2027-07-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p013t",
+       "nome": "Tutorial",
+       "ch": 48,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p013m",
+       "nome": "Morfofuncional",
+       "ch": 72,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5"
+       ]
+      }
+     ]
     },
     {
      "id": "m014",
@@ -1271,14 +1775,14 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
@@ -1289,11 +1793,47 @@
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-03-01",
       "fim": "2027-04-16"
-     }
+     },
+     "partes": [
+      {
+       "id": "p016t",
+       "nome": "Tutorial",
+       "ch": 48,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p016m",
+       "nome": "Morfofuncional",
+       "ch": 72,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5"
+       ]
+      }
+     ]
     },
     {
      "id": "m017",
@@ -1309,30 +1849,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-04-19",
       "fim": "2027-05-28"
-     }
+     },
+     "partes": [
+      {
+       "id": "p017t",
+       "nome": "Tutorial",
+       "ch": 42,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p017m",
+       "nome": "Morfofuncional",
+       "ch": 63,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m018",
@@ -1348,30 +1925,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-05-31",
       "fim": "2027-07-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p018t",
+       "nome": "Tutorial",
+       "ch": 36,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p018m",
+       "nome": "Morfofuncional",
+       "ch": 54,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m019",
@@ -1437,30 +2051,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-03-01",
       "fim": "2027-04-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p021t",
+       "nome": "Tutorial",
+       "ch": 36,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p021m",
+       "nome": "Morfofuncional",
+       "ch": 54,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m022",
@@ -1476,30 +2127,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-04-05",
       "fim": "2027-05-14"
-     }
+     },
+     "partes": [
+      {
+       "id": "p022t",
+       "nome": "Tutorial",
+       "ch": 42,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p022m",
+       "nome": "Morfofuncional",
+       "ch": 63,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m023",
@@ -1515,14 +2203,14 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
@@ -1533,11 +2221,47 @@
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-05-17",
       "fim": "2027-07-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p023t",
+       "nome": "Tutorial",
+       "ch": 48,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p023m",
+       "nome": "Morfofuncional",
+       "ch": 72,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5"
+       ]
+      }
+     ]
     },
     {
      "id": "m024",
@@ -1603,14 +2327,14 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
@@ -1621,11 +2345,47 @@
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-03-01",
       "fim": "2027-04-16"
-     }
+     },
+     "partes": [
+      {
+       "id": "p026t",
+       "nome": "Tutorial",
+       "ch": 48,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p026m",
+       "nome": "Morfofuncional",
+       "ch": 72,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5"
+       ]
+      }
+     ]
     },
     {
      "id": "m027",
@@ -1641,30 +2401,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-04-19",
       "fim": "2027-05-28"
-     }
+     },
+     "partes": [
+      {
+       "id": "p027t",
+       "nome": "Tutorial",
+       "ch": 42,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p027m",
+       "nome": "Morfofuncional",
+       "ch": 63,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m028",
@@ -1680,30 +2477,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-05-31",
       "fim": "2027-07-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p028t",
+       "nome": "Tutorial",
+       "ch": 36,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p028m",
+       "nome": "Morfofuncional",
+       "ch": 54,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m029",
@@ -1769,30 +2603,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-03-01",
       "fim": "2027-04-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p031t",
+       "nome": "Tutorial",
+       "ch": 36,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p031m",
+       "nome": "Morfofuncional",
+       "ch": 54,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m032",
@@ -1808,30 +2679,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-04-05",
       "fim": "2027-05-14"
-     }
+     },
+     "partes": [
+      {
+       "id": "p032t",
+       "nome": "Tutorial",
+       "ch": 42,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p032m",
+       "nome": "Morfofuncional",
+       "ch": 63,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m033",
@@ -1847,14 +2755,14 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
@@ -1865,11 +2773,47 @@
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-05-17",
       "fim": "2027-07-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p033t",
+       "nome": "Tutorial",
+       "ch": 48,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p033m",
+       "nome": "Morfofuncional",
+       "ch": 72,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5"
+       ]
+      }
+     ]
     },
     {
      "id": "m034",
@@ -1935,14 +2879,14 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
@@ -1953,11 +2897,47 @@
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-03-01",
       "fim": "2027-04-16"
-     }
+     },
+     "partes": [
+      {
+       "id": "p036t",
+       "nome": "Tutorial",
+       "ch": 48,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p036m",
+       "nome": "Morfofuncional",
+       "ch": 72,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5"
+       ]
+      }
+     ]
     },
     {
      "id": "m037",
@@ -1973,30 +2953,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-04-19",
       "fim": "2027-05-28"
-     }
+     },
+     "partes": [
+      {
+       "id": "p037t",
+       "nome": "Tutorial",
+       "ch": 42,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p037m",
+       "nome": "Morfofuncional",
+       "ch": 63,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m038",
@@ -2012,30 +3029,67 @@
       "0-T2",
       "0-T3",
       "0-T4",
+      "3-T1",
+      "3-T2",
+      "3-T3",
       "1-T1",
       "1-T2",
       "1-T3",
       "1-T4",
-      "3-T1",
-      "3-T2",
-      "3-T3",
-      "3-T4",
+      "1-T5",
       "4-T1",
       "4-T2",
       "4-T3",
       "4-T4",
-      "3-T5",
-      "4-T5"
+      "4-T5",
+      "3-T4"
      ],
      "moduloLivre": false,
      "externo": false,
      "colegiado": "",
      "optativa": false,
-     "obs": "Tutorial em 3 grupos (2ª e 5ª) e morfofuncional (3ª e 6ª).",
+     "obs": "",
      "modulo": {
       "inicio": "2027-05-31",
       "fim": "2027-07-02"
-     }
+     },
+     "partes": [
+      {
+       "id": "p038t",
+       "nome": "Tutorial",
+       "ch": 36,
+       "grupos": 3,
+       "alocacao": [],
+       "horarios": [
+        "0-T1",
+        "0-T2",
+        "0-T3",
+        "0-T4",
+        "3-T1",
+        "3-T2",
+        "3-T3"
+       ]
+      },
+      {
+       "id": "p038m",
+       "nome": "Morfofuncional",
+       "ch": 54,
+       "alocacao": [],
+       "horarios": [
+        "1-T1",
+        "1-T2",
+        "1-T3",
+        "1-T4",
+        "1-T5",
+        "4-T1",
+        "4-T2",
+        "4-T3",
+        "4-T4",
+        "4-T5",
+        "3-T4"
+       ]
+      }
+     ]
     },
     {
      "id": "m039",

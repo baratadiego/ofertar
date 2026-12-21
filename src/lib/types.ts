@@ -65,7 +65,11 @@ export interface Turma {
   cor?: string // cor do quadro da turma (hex, ex.: #1E7F4C)
 }
 
-export interface Alocacao { docente: string; ch: number }
+/** grupo: em parte com grupos, o grupo do docente (1 = A, 2 = B…) */
+export interface Alocacao { docente: string; ch: number; grupo?: number }
+
+/** Parte de um componente (ex.: tutorial, morfofuncional). Os grupos de uma parte têm aula ao mesmo tempo, cada um com seu docente. */
+export interface Parte { id: string; nome: string; ch: number; grupos?: number; alocacao: Alocacao[]; horarios: string[] }
 
 export interface Aula {
   id: string
@@ -82,6 +86,8 @@ export interface Aula {
   obs: string
   /** módulo com início e fim (AAAA-MM-DD, vazio = a definir); ausente = dura o semestre todo. Só vale em curso modular. */
   modulo?: { inicio: string; fim: string }
+  /** partes do componente; com partes, horarios e alocacao do componente são a soma delas */
+  partes?: Parte[]
 }
 
 export interface Pendencia { id: string; texto: string; feito: boolean }

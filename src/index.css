@@ -1392,3 +1392,21 @@ pre.papel-memo { font: 13.5px/1.6 "IBM Plex Serif", Georgia, serif; background: 
   .dm-tab .inp { width: 100%; }
 }
 .dm-tab td:nth-child(4), .dm-tab td .lnk { white-space: nowrap; }
+
+/* ---------- partes do componente ---------- */
+.partes { display: flex; flex-direction: column; gap: 10px; }
+.parte-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
+.parte-card > small { font-size: 12.5px; }
+.aloc.com-grupo { grid-template-columns: 110px minmax(0, 1fr) 80px auto; }
+.parte-pe { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.parte-pe small { font-size: 12.5px; margin-left: auto; }
+.parte-hor { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 8px; }
+.parte-hor > span { flex: 1; min-width: 160px; display: flex; flex-direction: column; font-size: 13px; }
+.parte-hor b { font-weight: 600; }
+.parte-hor small { font-size: 12.5px; }
+.blk .pt { font: 600 11.5px/1.25 var(--f-body); color: var(--ink); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.blk.cont .pt { visibility: hidden; }
+.comp .pts { grid-column: 1 / -1; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dica .chips { display: inline-flex; }
+.dica .chip .num { opacity: .75; margin-left: 2px; }
+@media (max-width: 760px) { .aloc.com-grupo { grid-template-columns: 1fr 1fr; } .aloc.com-grupo > :nth-child(2) { grid-column: 1 / -1; order: -1; } }

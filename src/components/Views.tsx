@@ -6,6 +6,7 @@ import { gerarHorarioDocentePdf, gerarPdf, gerarQuadroDepartamentoPdf } from '..
 import { baixar } from '../lib/storage'
 import { Campo, Modal, Vazio } from './ui'
 import { GradeTabela, type Preset } from './Grade'
+import { horariosDoDocente, partesDoDocente, vistaDoDocente } from '../lib/partes'
 import { aulasNaSemana, coincidem, datasValidas, gruposSimultaneos, moduloDe, ordemTurmas, periodoDaAula, rotuloIngresso } from '../lib/modular'
 import { Icone } from './Icones'
 
@@ -17,7 +18,8 @@ function HorarioDocenteModal({ proj, sem, docente: d, onFechar, onEditar, irPara
   const c = proj.config
   const [copiado, setCopiado] = useState(false)
   const itens = useMemo(() => sem.aulas.filter(a => a.alocacao.some(x => x.docente === d.id))
-    .map(a => ({ aula: a, ch: a.alocacao.filter(x => x.docente === d.id).reduce((t, x) => t + (+x.ch || 0), 0) }))
+    // com partes, o docente vê só os horários das partes em que está
+    .map(a => ({ aula: vistaDoDocente(a, d.id), ch: a.alocacao.filter(x => x.docente === d.id).reduce((t, x) => t + (+x.ch || 0), 0), parte: partesDoDocente(a, d.id) }))
     .sort((a, b) => a.aula.codigo.localeCompare(b.aula.codigo)), [sem.aulas, d.id])
   const aulas = itens.map(i => i.aula)
   const naGrade = aulas.filter(a => !a.moduloLivre && a.horarios.length)
@@ -47,7 +49,7 @@ function HorarioDocenteModal({ proj, sem, docente: d, onFechar, onEditar, irPara
 
   const resumo = [
     `${nome} — horário ${sem.rotulo} (${c.sigla || c.curso})`,
-    ...itens.map(({ aula: a, ch }) => `${a.codigo} ${a.nome} · ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')} · ${ch}h · ${a.moduloLivre ? 'módulo livre' : resumoHorarios(c, a.horarios) || 'sem horário'}${moduloDe(c, a) ? ` · ${periodoDaAula(c, a, true)}` : ''}`),
+    ...itens.map(({ aula: a, ch, parte }) => `${a.codigo} ${a.nome}${parte ? ` (${parte})` : ''} · ${a.turmas.map(x => turmaCurta(c, x)).join(' + ')} · ${ch}h · ${a.moduloLivre ? 'módulo livre' : resumoHorarios(c, a.horarios) || 'sem horário'}${moduloDe(c, a) ? ` · ${periodoDaAula(c, a, true)}` : ''}`),
     `Total no curso: ${graduacao}h`,
   ].join('\n')
   const copiar = async () => { try { await navigator.clipboard.writeText(resumo); setCopiado(true); setTimeout(() => setCopiado(false), 1800) } catch { /* sem permissão de área de transferência */ } }
@@ -91,9 +93,9 @@ function HorarioDocenteModal({ proj, sem, docente: d, onFechar, onEditar, irPara
           </div>
           <h4 className="hd-tit">Componentes</h4>
           {itens.length === 0 && <p className="muted" style={{ margin: 0 }}>Nenhum componente neste semestre.</p>}
-          {itens.map(({ aula: a, ch }) => (
+          {itens.map(({ aula: a, ch, parte }) => (
             <div key={a.id} className={`hd-comp ${emChoque.has(a.id) ? 'choque' : ''}`}>
-              <div className="hd-comp-l1"><i style={{ background: cor(a) }} /><span className="mono muted">{a.codigo}</span><b>{a.nome}</b><span className="num">{ch}h</span></div>
+              <div className="hd-comp-l1"><i style={{ background: cor(a) }} /><span className="mono muted">{a.codigo}</span><b>{a.nome}{parte && <span className="muted"> · {parte}</span>}</b><span className="num">{ch}h</span></div>
               <div className="muted hd-comp-l2">{a.turmas.map(x => turmaCurta(c, x)).join(' + ')}{a.turmas[0] && sem.turmas.find(t => t.id === a.turmas[0]) ? ` · ${periodoDaTurma(sem, sem.turmas.find(t => t.id === a.turmas[0])!)}º` : ''} · {a.moduloLivre ? 'módulo livre' : resumoHorarios(c, a.horarios) || <span className="warn">sem horário</span>}{moduloDe(c, a) ? <b> · {periodoDaAula(c, a)}</b> : null}</div>
               {a.alocacao.length > 1 && <div className="muted hd-comp-l2">com {a.alocacao.filter(x => x.docente !== d.id).map(x => nomeDocente(proj.docentes.find(y => y.id === x.docente))).join(', ')}</div>}
               {a.turmas[0] && <button className="lnk" onClick={() => irPara(a.turmas[0], a.id)}>Ver na grade →</button>}
@@ -614,7 +616,7 @@ function choquesDe(c: Projeto['config'], aulas: Aula[]) {
     if (a.moduloLivre) continue
     for (const h of a.horarios) {
       for (const t of a.turmas) { const k = `t:${t}:${h}`; porChave.set(k, [...(porChave.get(k) ?? []), a.id]) }
-      for (const x of a.alocacao) { const k = `d:${x.docente}:${h}`; porChave.set(k, [...(porChave.get(k) ?? []), a.id]) }
+      for (const x of a.alocacao) if (horariosDoDocente(a, x.docente).includes(h)) { const k = `d:${x.docente}:${h}`; porChave.set(k, [...(porChave.get(k) ?? []), a.id]) }
     }
   }
   const pares = new Map<string, { a: string; b: string; cel: string; docente?: string; turma?: string }>()

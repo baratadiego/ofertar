@@ -4,6 +4,7 @@ import {
 } from 'docx'
 import type { Aula, Projeto, Semestre } from './types'
 import { aulasNaSemana, emOrdemDeInicio, gruposSimultaneos, modular, moduloDe, modulosDaTurma, ordemTurmas, periodoDaAula, rotuloIngresso, semanasDe } from './modular'
+import { alocacaoNaCelula, chaveNaCelula, horariosDoDocente, letraGrupo, nGrupos, partesDoDocente, partesNaCelula, rotuloParte, temPartes, vistaDoDocente } from './partes'
 import { version as VERSAO } from '../../package.json'
 
 /** Rodapé comum: identifica o app, a data e hora da geração e a página. */
@@ -47,7 +48,26 @@ export function comPeriodo(proj: Projeto, a: Aula, comAno = false) {
   return t && ` · ${t}`
 }
 /** Texto da célula da grade. No módulo, só código, nome e período: CH e docentes vão na tabela de módulos logo abaixo. */
-export const textoCelula = (proj: Projeto, a: Aula) => (moduloDe(proj.config, a) ? `${a.codigo} ${a.nome.toUpperCase()} (${periodoDaAula(proj.config, a)})` : textoAula(proj, a))
+export function textoCelula(proj: Projeto, a: Aula, cel?: string) {
+  const mod = moduloDe(proj.config, a)
+  if (!temPartes(a) || !cel) return mod ? `${a.codigo} ${a.nome.toUpperCase()} (${periodoDaAula(proj.config, a)})` : textoAula(proj, a)
+  // com partes, a célula diz qual parte tem aula ali e, fora dos módulos, quem dá
+  const pts = partesNaCelula(a, cel).map(rotuloParte).join(' + ')
+  if (mod) return `${a.codigo} ${a.nome.toUpperCase()} · ${pts} (${periodoDaAula(proj.config, a)})`
+  const docs = [...new Set(alocacaoNaCelula(a, cel).map(x => nomeDocente(proj.docentes.find(d => d.id === x.docente))))].join(' + ')
+  return `${a.codigo} ${a.nome.toUpperCase()} ${a.ch}h · ${pts} – ${docs || 'A definir'}`
+}
+/** Docentes do componente para as tabelas: com partes, agrupados por parte (e grupo) */
+export function docentesPorParte(proj: Projeto, a: Aula) {
+  const nome = (id: string) => nomeDocente(proj.docentes.find(d => d.id === id))
+  if (!temPartes(a)) return a.alocacao.map(x => `${nome(x.docente)} (${x.ch}h)`).join(', ') || 'A definir'
+  return a.partes.map(p => `${p.nome}: ${p.alocacao.map(x => `${nome(x.docente)} (${x.ch}h${nGrupos(p) > 1 && x.grupo ? `, ${letraGrupo(x.grupo)}` : ''})`).join(', ') || 'a definir'}`).join(' · ')
+}
+/** Componente visto por um docente, com a parte dele junto do nome */
+export function doDocente(a: Aula, docente: string): Aula {
+  const parte = partesDoDocente(a, docente)
+  return parte ? { ...vistaDoDocente(a, docente), nome: `${a.nome} · ${parte}` } : a
+}
 /** Aulas na ordem em que acontecem; sem efeito em curso semestral */
 export const naOrdem = (proj: Projeto, aulas: Aula[]) => (modular(proj.config) ? [...aulas].sort(emOrdemDeInicio(proj.config)) : aulas)
 /** Mais de um componente na mesma célula é choque só quando acontecem na mesma época */
@@ -60,7 +80,7 @@ export function linhasModulos(proj: Projeto, s: Semestre, turmaId: string): stri
   return modulosDaTurma(proj.config, s, turmaId).map(a => {
     const w = semanasDe(a.modulo!)
     return [`${a.codigo} ${a.nome}`, `${a.ch}h`, periodoDaAula(proj.config, a, true), w ? `${w} semana${w > 1 ? 's' : ''}` : '—',
-      a.alocacao.map(x => `${nomeDocente(proj.docentes.find(d => d.id === x.docente))} (${x.ch}h)`).join(', ') || 'A definir']
+      docentesPorParte(proj, a)]
   })
 }
 
@@ -87,12 +107,13 @@ function gradeTurma(proj: Projeto, s: Semestre, turmaId: string): Table | null {
         cel([p([t(sl.inicio, { bold: true })], { align: AlignmentType.CENTER }), p([t(sl.fim, { bold: true })], { align: AlignmentType.CENTER })], { fill: cor.clara }),
         ...c.dias.map((_, d) => {
           const as = grade[i][d]
-          const key = as.map(a => a.id).join('+')
-          const prev = i > 0 ? grade[i - 1][d].map(a => a.id).join('+') : null
-          const next = i < tn.slots.length - 1 ? grade[i + 1][d].map(a => a.id).join('+') : null
+          const k = (j: number) => grade[j][d].map(a => chaveNaCelula(a, `${d}-${tn.slots[j].id}`)).join('+')
+          const key = k(i)
+          const prev = i > 0 ? k(i - 1) : null
+          const next = i < tn.slots.length - 1 ? k(i + 1) : null
           const vmerge = key && key === prev ? VerticalMergeType.CONTINUE : key && key === next ? VerticalMergeType.RESTART : undefined
           if (vmerge === VerticalMergeType.CONTINUE) return cel([p('')], { vmerge })
-          return cel(as.length ? as.map(a => p([t(textoCelula(proj, a), { color: celulaEmChoque(proj, as) ? 'B42318' : undefined })], { align: AlignmentType.CENTER, after: modular(c) && as.length > 1 ? 40 : 0 })) : [p('')], { vmerge })
+          return cel(as.length ? as.map(a => p([t(textoCelula(proj, a, `${d}-${sl.id}`), { color: celulaEmChoque(proj, as) ? 'B42318' : undefined })], { align: AlignmentType.CENTER, after: modular(c) && as.length > 1 ? 40 : 0 })) : [p('')], { vmerge })
         }),
       ] }))
     })
@@ -246,12 +267,14 @@ export async function gerarQuadroDepartamento(proj: Projeto, s: Semestre): Promi
       ] }),
     ]
     for (const a of aulas) {
-      const hor = horarioSigaaPorDia(c, a)
       const nome = `${a.codigo} ${a.nome.toUpperCase()} – ${a.ch}h${comPeriodo(proj, a, true)}`
       const docs = a.alocacao.length ? a.alocacao : [{ docente: '', ch: a.ch }]
       for (const al of docs) {
         const d = proj.docentes.find(x => x.id === al.docente)
-        const prof = d ? `${d.tratamento} ${d.nome}`.trim() : 'A definir'
+        // com partes, cada docente vai com o horário das partes dele
+        const hor = horarioSigaaPorDia(c, a, al.docente ? horariosDoDocente(a, al.docente) : a.horarios)
+        const parte = al.docente ? partesDoDocente(a, al.docente) : ''
+        const prof = (d ? `${d.tratamento} ${d.nome}`.trim() : 'A definir') + (parte ? ` (${parte})` : '')
         const cels = [tc(nome, 0), tc(prof, 1), tc(`${al.ch}h`, 2, { center: true })]
         if (a.moduloLivre) cels.push(tc('MÓDULO LIVRE', 3, { span: nDias, center: true, bold: true }))
         else for (let i = 0; i < nDias; i++) cels.push(tc(hor[i] ?? '', 3 + i, { center: true }))
@@ -320,7 +343,7 @@ function tabelaCH(proj: Projeto, s: Semestre): (Paragraph | Table)[] {
     const cor = COR_STATUS[l.status]
     l.itens.forEach((it, i) => {
       const prim = i === 0, ult = i === n - 1
-      const vals = [`${l.docente.tratamento} ${l.docente.nome}`.trim(), `${it.aula.codigo} ${it.aula.nome}${comPeriodo(proj, it.aula)}`, it.aula.turmas.map(x => turmaCurta(c, x)).join(' + '), `${it.ch}h`,
+      const vals = [`${l.docente.tratamento} ${l.docente.nome}`.trim(), `${it.aula.codigo} ${it.aula.nome}${comPeriodo(proj, it.aula)}${partesDoDocente(it.aula, l.docente.id) ? ` · ${partesDoDocente(it.aula, l.docente.id)}` : ''}`, it.aula.turmas.map(x => turmaCurta(c, x)).join(' + '), `${it.ch}h`,
         l.pos ? `${l.pos}h` : '—', `${l.total}h (${l.semanais} h/a sem.)`, l.funcao || '—', l.prevista ? `${l.prevista}h` : '—',
         rotuloStatus(l) + (l.abaixoMinimo ? ` · abaixo de ${minimoEnsino(c)}h` : '') + (l.reducao ? ' · Res. PAID art. 50 §1' : '')]
       rows.push(new TableRow({ cantSplit: true, children: vals.map((v, k) => {
@@ -356,7 +379,7 @@ export async function gerarHorarioDocente(proj: Projeto, s: Semestre, docenteId:
   const nome = `${d.tratamento} ${d.nome}`.trim()
   const LARG = 16838 - 1440 // A4 paisagem, menos as margens (dxa)
   const itens = s.aulas.filter(a => a.alocacao.some(x => x.docente === d.id))
-    .map(a => ({ aula: a, ch: a.alocacao.filter(x => x.docente === d.id).reduce((t2, x) => t2 + (+x.ch || 0), 0) }))
+    .map(a => ({ aula: doDocente(a, d.id), ch: a.alocacao.filter(x => x.docente === d.id).reduce((t2, x) => t2 + (+x.ch || 0), 0) }))
     .sort((a, b) => (modular(c) ? emOrdemDeInicio(c)(a.aula, b.aula) : a.aula.codigo.localeCompare(b.aula.codigo)))
   const naGrade = itens.map(i => i.aula).filter(a => !a.moduloLivre && a.horarios.length)
   const graduacao = itens.reduce((t2, i) => t2 + i.ch, 0)

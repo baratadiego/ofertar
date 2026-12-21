@@ -7,6 +7,7 @@
 - **Datas dos módulos**: todos os módulos da turma numa tela só, com duração, aulas por semana, aviso de choque e opção de repetir as datas nas turmas com a mesma sequência. Ao criar um semestre novo, as datas vêm em branco.
 - **Duas entradas por ano**: turmas identificadas por ano e semestre (T2027.1 e T2027.2), com o período contado a partir da entrada.
 - **Documentos de curso modular**: a grade traz o período de cada módulo e, abaixo dela, a tabela **Módulos do semestre**; o quadro do Departamento, a carga docente, o memorando, a planilha e o horário do docente também informam o período.
+- **Partes do componente**: no editor, **Dividir em partes** (ex.: tutorial e morfofuncional, teórica e prática), cada parte com CH, docentes e horários próprios. Uma parte pode ter grupos com aula ao mesmo tempo, um docente em cada (cada um recebe a CH da parte). Na Grade, os horários são marcados parte por parte. Choque e horário do docente consideram só as partes em que ele está. No quadro do Departamento, a turma continua inteira no componente, e cada docente aparece com o horário e a parte dele.
 - Exemplo fictício de curso modular na tela de abertura e em `exemplos/curso-modular-exemplo.json`.
 
 ## 1.4.0 — dezembro de 2026

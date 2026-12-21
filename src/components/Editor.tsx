@@ -3,6 +3,8 @@ import type { Aula, Docente, Projeto, Semestre } from '../lib/types'
 import { aulasEsperadas, matrizDaTurma, norm, periodoDaTurma, resumoHorarios, rotuloTurma, sugereModuloLivre, turmaCurta, uid } from '../lib/model'
 import { modular, ordemTurmas, sugereModulo } from '../lib/modular'
 import { CamposModulo } from './Modulos'
+import { CamposPartes } from './Partes'
+import { nGrupos, sincronizar, temPartes } from '../lib/partes'
 import { Icone } from './Icones'
 import { Campo, Modal } from './ui'
 import type { Preset } from './Grade'
@@ -16,7 +18,7 @@ interface Props {
   onExcluir: (id: string) => void
   onFechar: () => void
   /** salva e abre a grade com o componente selecionado para marcar os horários */
-  onMarcarNaGrade?: (a: Aula, novoDocente?: Docente) => void
+  onMarcarNaGrade?: (a: Aula, novoDocente?: Docente, parteId?: string) => void
 }
 
 export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar, onMarcarNaGrade }: Props) {
@@ -31,6 +33,7 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
   const [confirmar, setConfirmar] = useState(false)
   const [novoDoc, setNovoDoc] = useState<Docente | null>(null)
   const [chNovo, setChNovo] = useState(0)
+  const [novoParte, setNovoParte] = useState<string | null>(null)
   const set = (patch: Partial<Aula>) => setA(x => ({ ...x, ...patch }))
 
   const docentes = useMemo(() => {
@@ -76,8 +79,37 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
   }
   const turmasOrd = [...sem.turmas].sort(ordemTurmas)
   const ocultas = turmasOrd.filter(t => !podeJuntar(t.id)).length
+  // docente recém-cadastrado: vai para a parte que pediu o cadastro (no 1º grupo sem docente) ou para o componente
+  const alocarNovo = () => {
+    if (!novoDoc) return
+    const p = a.partes?.find(x => x.id === novoParte)
+    if (!p) return set({ alocacao: [...a.alocacao, { docente: novoDoc.id, ch: chNovo }] })
+    const b = structuredClone(a), q = b.partes!.find(x => x.id === p.id)!
+    const livre = Array.from({ length: nGrupos(q) }, (_, g) => g + 1).find(g => !q.alocacao.some(x => x.grupo === g))
+    q.alocacao.push({ docente: novoDoc.id, ch: chNovo, ...(nGrupos(q) > 1 ? { grupo: livre ?? 1 } : {}) })
+    setA(sincronizar(b))
+  }
   const valido = a.nome.trim() && a.turmas.length > 0
   const novoAlocado = novoDoc && a.alocacao.some(x => x.docente === novoDoc.id) ? novoDoc : undefined
+  const novoForm = novoDoc && !novoAlocado && (
+          <div className="novo-doc">
+            <b><Icone nome="docentes" />Cadastrar docente novo</b>
+            <Campo rotulo="Nome completo"><input className="inp" autoFocus value={novoDoc.nome} onChange={e => setNovoDoc({ ...novoDoc, nome: e.target.value, curto: e.target.value.split(' ').slice(0, 2).join(' ') })} /></Campo>
+            <div className="linha">
+              <Campo rotulo="Tratamento" style={{ flex: '0 0 110px' }}>
+                <select className="inp" value={novoDoc.tratamento} onChange={e => setNovoDoc({ ...novoDoc, tratamento: e.target.value })}><option>Prof.</option><option>Profa.</option></select>
+              </Campo>
+              <Campo rotulo="Vínculo">
+                <select className="inp" value={novoDoc.vinculo} onChange={e => setNovoDoc({ ...novoDoc, vinculo: e.target.value as Docente['vinculo'] })}><option value="curso">Docente do curso</option><option value="externo">Externo (outro colegiado)</option></select>
+              </Campo>
+              <Campo rotulo="CH aqui" style={{ flex: '0 0 90px' }}><input className="inp num" type="number" min={0} step={15} value={chNovo} onChange={e => setChNovo(+e.target.value)} /></Campo>
+            </div>
+            <div className="novo-doc-pe">
+              <span className="muted">Entra também na aba Docentes ao salvar</span>
+              <span><button className="btn sm ghost" onClick={() => setNovoDoc(null)}>Cancelar</button><button className="btn sm pri" disabled={!novoDoc.nome.trim()} onClick={alocarNovo}>Cadastrar e alocar</button></span>
+            </div>
+          </div>
+  )
   const esperadas = aulasEsperadas(c, a)
   const marcadas = a.horarios.length
   const somaCh = a.alocacao.reduce((t, x) => t + (+x.ch || 0), 0)
@@ -94,7 +126,7 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
       <>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           {aula && <button className="btn ghost danger" onClick={() => setConfirmar(true)}><Icone nome="lixo" />Excluir</button>}
-          {aula && <button className="btn ghost" onClick={() => onSalvar({ ...a, id: uid('a'), horarios: [] })}>Duplicar sem horário</button>}
+          {aula && <button className="btn ghost" onClick={() => onSalvar({ ...a, id: uid('a'), horarios: [], ...(a.partes ? { partes: a.partes.map(p => ({ ...p, id: uid('p'), horarios: [] })) } : {}) })}>Duplicar sem horário</button>}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn" onClick={onFechar}>Cancelar</button>
@@ -140,7 +172,15 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
         {ocultas > 0 && <small className="muted">Turmas de outra habilitação só aparecem quando o código existe também na matriz delas (componentes compartilhados).</small>}
       </Campo>
 
-      <div className="campo">
+      <CamposPartes proj={proj} aula={a} docentes={docentes} mudar={setA}
+        onMarcar={onMarcarNaGrade && valido ? parteId => onMarcarNaGrade(a, novoAlocado, parteId) : undefined}
+        onCadastrar={parteId => {
+          setNovoParte(parteId)
+          setNovoDoc({ id: uid('d'), nome: '', curto: '', tratamento: 'Prof.', vinculo: a.externo ? 'externo' : 'curso', situacao: 'ativo', obs: '' })
+          setChNovo(a.partes?.find(x => x.id === parteId)?.ch ?? a.ch)
+        }} />
+      {temPartes(a) && novoForm}
+      {!temPartes(a) && <div className="campo">
         <span>Docentes e CH de cada um (divida a CH quando o componente é compartilhado)</span>
         {a.alocacao.map((al, i) => (
           <div className="aloc" key={i}>
@@ -155,31 +195,13 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
           <button className="btn sm" onClick={() => set({ alocacao: [...a.alocacao, { docente: docentes.find(d => d.situacao === 'ativo')?.id ?? docentes[0]?.id ?? '', ch: a.ch }] })}>+ Docente</button>
           {(!novoDoc || novoAlocado) && <button className="btn sm ghost" onClick={() => {
             const d: Docente = { id: uid('d'), nome: '', curto: '', tratamento: 'Prof.', vinculo: a.externo ? 'externo' : 'curso', situacao: 'ativo', obs: '' }
-            setNovoDoc(d); setChNovo(Math.max(0, a.ch - somaCh) || a.ch)
+            setNovoParte(null); setNovoDoc(d); setChNovo(Math.max(0, a.ch - somaCh) || a.ch)
           }} disabled={!!novoAlocado} title={novoAlocado ? 'Salve para cadastrar outro' : undefined}>Cadastrar docente novo</button>}
         </div>
-        {novoDoc && !novoAlocado && (
-          <div className="novo-doc">
-            <b><Icone nome="docentes" />Cadastrar docente novo</b>
-            <Campo rotulo="Nome completo"><input className="inp" autoFocus value={novoDoc.nome} onChange={e => setNovoDoc({ ...novoDoc, nome: e.target.value, curto: e.target.value.split(' ').slice(0, 2).join(' ') })} /></Campo>
-            <div className="linha">
-              <Campo rotulo="Tratamento" style={{ flex: '0 0 110px' }}>
-                <select className="inp" value={novoDoc.tratamento} onChange={e => setNovoDoc({ ...novoDoc, tratamento: e.target.value })}><option>Prof.</option><option>Profa.</option></select>
-              </Campo>
-              <Campo rotulo="Vínculo">
-                <select className="inp" value={novoDoc.vinculo} onChange={e => setNovoDoc({ ...novoDoc, vinculo: e.target.value as Docente['vinculo'] })}><option value="curso">Docente do curso</option><option value="externo">Externo (outro colegiado)</option></select>
-              </Campo>
-              <Campo rotulo="CH aqui" style={{ flex: '0 0 90px' }}><input className="inp num" type="number" min={0} step={15} value={chNovo} onChange={e => setChNovo(+e.target.value)} /></Campo>
-            </div>
-            <div className="novo-doc-pe">
-              <span className="muted">Entra também na aba Docentes ao salvar</span>
-              <span><button className="btn sm ghost" onClick={() => setNovoDoc(null)}>Cancelar</button><button className="btn sm pri" disabled={!novoDoc.nome.trim()} onClick={() => set({ alocacao: [...a.alocacao, { docente: novoDoc.id, ch: chNovo }] })}>Cadastrar e alocar</button></span>
-            </div>
-          </div>
-        )}
-        {a.alocacao.length > 0 && <small className={somaCh === a.ch ? 'ok' : a.modulo && modular(c) && somaCh > a.ch ? 'muted' : 'warn'}>{a.alocacao.length > 1 ? `CH dividida: ${a.alocacao.map(x => `${+x.ch || 0}h`).join(' + ')} = ${somaCh}h` : `CH do docente: ${somaCh}h`}{somaCh === a.ch ? ` do componente ✓` : ` · o componente tem ${a.ch}h${a.modulo && modular(c) && somaCh > a.ch ? ' (normal quando os grupos têm aula ao mesmo tempo)' : ''}`}</small>}
+        {novoForm}
+        {a.alocacao.length > 0 && <small className={somaCh === a.ch ? 'ok' : 'warn'}>{a.alocacao.length > 1 ? `CH dividida: ${a.alocacao.map(x => `${+x.ch || 0}h`).join(' + ')} = ${somaCh}h` : `CH do docente: ${somaCh}h`}{somaCh === a.ch ? ` do componente ✓` : ` · o componente tem ${a.ch}h`}</small>}
         {a.alocacao.length === 0 && <small className="muted">Sem docente, o componente fica “A definir”{a.externo ? ' e entra no memorando de pedido de docente' : ''}.</small>}
-      </div>
+      </div>}
 
       <label className={`chave-card ${a.externo ? 'on' : ''}`}>
         <input type="checkbox" role="switch" checked={a.externo} onChange={e => set({ externo: e.target.checked })} />
@@ -188,7 +210,7 @@ export function Editor({ proj, sem, aula, preset, onSalvar, onExcluir, onFechar,
       </label>
       {a.externo && <Campo rotulo="Colegiado responsável"><input className="inp" id="ed-colegiado" value={a.colegiado} onChange={e => set({ colegiado: e.target.value })} placeholder="Ex.: Colegiado de Matemática" /></Campo>}
       {modular(c) && <CamposModulo proj={proj} aula={a} mudar={modulo => set({ modulo })} />}
-      {!a.moduloLivre && (
+      {!a.moduloLivre && !temPartes(a) && (
         <div className="horario-card">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
           <div><b>{resumoHorarios(c, a.horarios) || 'Sem horário'}</b><small className={!esperadas && a.modulo ? 'muted' : marcadas === esperadas ? 'ok' : 'warn'}>{!esperadas && a.modulo ? `${marcadas} aulas marcadas · informe início e fim para conferir` : <>{marcadas} de {esperadas} aula{esperadas === 1 ? '' : 's'} marcada{esperadas === 1 ? '' : 's'}{marcadas < esperadas ? ` · falta${esperadas - marcadas > 1 ? 'm' : ''} ${esperadas - marcadas}` : marcadas > esperadas ? ` · ${marcadas - esperadas} a mais` : ''}</>}</small></div>

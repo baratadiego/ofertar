@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Aula, Problema, Projeto, Semestre } from '../lib/types'
-import { aulasEsperadas, celulaVizinha, corDocente, corTurma, inserirBloco, matrizDaTurma, moverBloco, situacaoCelulas, rotuloCelula, nomeDocente, periodoDaTurma, rotuloTurma, novaTurma as criarTurma, sugereModuloLivre, turmaCurta } from '../lib/model'
+import { aulasEsperadas, aulasEsperadasParte, celulaVizinha, corDocente, corTurma, inserirBloco, matrizDaTurma, moverBloco, situacaoCelulas, rotuloCelula, nomeDocente, periodoDaTurma, rotuloTurma, novaTurma as criarTurma, sugereModuloLivre, turmaCurta } from '../lib/model'
 import { coincidem, duasEntradas, gruposSimultaneos, idTurma, modular, moduloDe, modulosDaTurma, emOrdemDeInicio, ordemTurmas, periodoDaAula, periodoNoSemestre } from '../lib/modular'
 import { DatasModal, FaixaModulos } from './Modulos'
+import { alocacaoNaCelula, chaveNaCelula, partesNaCelula, rotuloParte, sincronizar, temPartes } from '../lib/partes'
 import { Vazio } from './ui'
 
 export type Preset = { turmaId?: string; horario?: string; codigo?: string; nome?: string; ch?: number }
@@ -71,7 +72,7 @@ export function GradeTabela({ proj, aulas, turnos, dias, conflitos, selecionada,
       let chaveAnt = ''
       tn.slots.forEach((sl, i) => {
         const cel = `${d}-${sl.id}`
-        const chave = (porCel.get(cel) ?? []).map(a => a.id).sort().join('+')
+        const chave = (porCel.get(cel) ?? []).map(a => chaveNaCelula(a, cel)).sort().join('+')
         const intervalo = i > 0 && tn.slots[i - 1].fim !== sl.inicio
         if (!pintando && chave && atual && chave === chaveAnt && !intervalo) { ini.get(atual)!.push(cel); coberta.set(cel, atual) }
         else { atual = cel; ini.set(cel, [cel]) }
@@ -132,16 +133,18 @@ export function GradeTabela({ proj, aulas, turnos, dias, conflitos, selecionada,
                               {choque && <span className="choque-tit">Choque · {as.length} componentes</span>}
                               {as.map(a => {
                                 const cont = acima.includes(a) && !intervalo
-                                const d0 = a.alocacao[0]?.docente
+                                const aloc = alocacaoNaCelula(a, cel), pts = partesNaCelula(a, cel)
+                                const d0 = aloc[0]?.docente ?? a.alocacao[0]?.docente
                                 const h = d0 ? corDocente(d0) : 0
-                                const docs = a.alocacao.map(x => nomeDocente(docMap.get(x.docente))).join(' + ')
+                                const docs = [...new Set(aloc.map(x => nomeDocente(docMap.get(x.docente))))].join(' + ')
                                 return (
-                                  <div key={a.id} className={`blk ${a.alocacao.length ? '' : 'indef'} ${cont ? 'cont' : ''} ${selecionada === a.id ? 'sel' : ''} ${selecionada && selecionada !== a.id ? 'esmaecido' : ''}`} style={{ ['--h' as string]: h }}
+                                  <div key={a.id} className={`blk ${aloc.length ? '' : 'indef'} ${cont ? 'cont' : ''} ${selecionada === a.id ? 'sel' : ''} ${selecionada && selecionada !== a.id ? 'esmaecido' : ''}`} style={{ ['--h' as string]: h }}
                                     draggable={!!onMover} title={onMover ? 'Arraste para mudar o dia ou o horário' : undefined}
                                     onDragStart={onMover ? e => { e.stopPropagation(); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('application/x-ofertar', JSON.stringify({ aulaId: a.id, de: cel })); setArrastandoId(a.id) } : undefined}
                                     onDragEnd={onMover ? () => { setArrastandoId(null); setAlvo(null) } : undefined}>
                                     <span className="cod">{a.codigo}{mostrarTurma ? ' · ' + a.turmas.map(x => turmaCurta(c, x)).join('+') : ''}</span>
                                     <span className="nm">{a.nome}</span>
+                                    {pts.length > 0 && <span className="pt">{pts.map(rotuloParte).join(' + ')}</span>}
                                     <span className="dc">{docs || 'Docente a definir'}</span>
                                     {moduloDe(c, a) && <span className="dt">{periodoDaAula(c, a)}</span>}
                                     {cels.length > 1 && !choque && <span className="hr">{sl.inicio} – {fim}</span>}
@@ -185,11 +188,13 @@ interface Props {
   setTurmaSel: (id: string) => void
   aulaSel: string | null
   setAulaSel: (id: string | null) => void
-  alternarHorario: (aulaId: string, cel: string) => void
+  alternarHorario: (aulaId: string, cel: string, parteId?: string) => void
+  parteSel: string | null
+  setParteSel: (id: string | null) => void
   abrirEditor: (aulaId: string | null, preset?: Preset) => void
 }
 
-export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSel, aulaSel, setAulaSel, alternarHorario, abrirEditor }: Props) {
+export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSel, aulaSel, setAulaSel, parteSel, setParteSel, alternarHorario, abrirEditor }: Props) {
   const c = proj.config
   const turmas = useMemo(() => [...sem.turmas].sort(ordemTurmas), [sem.turmas])
   const turma = sem.turmas.find(t => t.id === turmaSel) ?? turmas[0]
@@ -247,7 +252,9 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
   const avisos = (tid: string) => problemas.filter(p => p.turmaId === tid && p.nivel === 'aviso').length
 
   const sel = sem.aulas.find(a => a.id === aulaSel)
-  const situacaoPara = useCallback((id: string) => { const a = sem.aulas.find(x => x.id === id); return a ? situacaoCelulas(proj, sem, a) : undefined }, [proj, sem])
+  // componente com partes: os horários marcados vão para uma parte por vez
+  const parteAtual = sel?.partes?.find(p => p.id === parteSel) ?? sel?.partes?.[0]
+  const situacaoPara = useCallback((id: string) => { const a = sem.aulas.find(x => x.id === id); return a ? situacaoCelulas(proj, sem, a, a.id === aulaSel ? parteAtual?.id : undefined) : undefined }, [proj, sem, aulaSel, parteAtual])
   const naoOfertadas = useMemo(() => {
     if (!turma) return []
     const m = matrizDaTurma(c, turma)
@@ -281,6 +288,7 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
             <span className="num">{esp ? `${n} de ${esp} aulas` : `${n} aulas · sem datas`}</span>
           </span>
         )}
+        {temPartes(a) && !a.moduloLivre && <span className="pts">{a.partes.map(p => `${p.nome} ${p.horarios.length}${aulasEsperadasParte(c, a, p) ? `/${aulasEsperadasParte(c, a, p)}` : ''}`).join(' · ')}</span>}
         {(aberto || a.moduloLivre) && (
           <span className="tags" style={{ marginTop: 2 }}>
             <button className="btn sm" onClick={e => { e.stopPropagation(); if (aberto) setAulaSel(null); mudarSem(s => { const x = s.aulas.find(y => y.id === a.id)!; x.moduloLivre = !x.moduloLivre }) }}>
@@ -380,7 +388,11 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
           {sel ? (
             <div className="dica">
               Marcando horários de <b>{sel.codigo} {sel.nome}</b>
-              <span className="num">· {sel.horarios.length}{aulasEsperadas(c, sel) ? ` de ${aulasEsperadas(c, sel)}` : ''} aulas na semana</span>
+              {parteAtual ? <span className="chips" role="group" aria-label="Parte">{sel.partes!.map(p => {
+                const e = aulasEsperadasParte(c, sel, p)
+                return <button key={p.id} type="button" className="chip" aria-pressed={p.id === parteAtual.id} onClick={() => setParteSel(p.id)}>{p.nome} <span className="num">{p.horarios.length}{e ? `/${e}` : ''}</span></button>
+              })}</span>
+                : <span className="num">· {sel.horarios.length}{aulasEsperadas(c, sel) ? ` de ${aulasEsperadas(c, sel)}` : ''} aulas na semana</span>}
               <span className="muted">Clique nas células para marcar ou desmarcar.</span>
               <button className="btn sm" onClick={() => setAulaSel(null)}>Concluir (Esc)</button>
             </div>
@@ -396,27 +408,32 @@ export function GradeView({ proj, sem, mudarSem, problemas, turmaSel, setTurmaSe
               const a = sem.aulas.find(x => x.id === aulaId)
               if (!a) return
               if (moduloDe(c, a) && !aulasEsperadas(c, a)) { setAviso(`${a.codigo} ${a.nome} ainda não tem início e fim, então o app não sabe quantas aulas incluir. Informe em “Datas dos módulos” ou clique no componente e marque as células.`); return }
-              const faltam = aulasEsperadas(c, a) - a.horarios.length
+              // com partes, entra a primeira parte que ainda tem aulas a marcar
+              const parte = a.partes?.find(p => aulasEsperadasParte(c, a, p) > p.horarios.length)
+              const base = parte ?? a
+              const faltam = (parte ? aulasEsperadasParte(c, a, parte) : aulasEsperadas(c, a)) - base.horarios.length
               if (faltam <= 0) { setAviso(`${a.codigo} ${a.nome} já tem todas as aulas da semana. Para mudar o dia ou o horário, arraste o bloco no quadro.`); return }
-              const r = inserirBloco(c, a.horarios, cel, faltam)
+              const r = inserirBloco(c, base.horarios, cel, faltam)
               if (!r.inseridas) { setAviso('Esse horário já está marcado para o componente.'); return }
-              mudarSem(s => { const x = s.aulas.find(y => y.id === aulaId); if (x) x.horarios = r.horarios })
+              mudarSem(s => { const x = s.aulas.find(y => y.id === aulaId); if (!x) return; (x.partes?.find(p => p.id === parte?.id) ?? x).horarios = r.horarios; sincronizar(x) })
               if (r.inseridas < faltam) setAviso(`${r.inseridas} de ${faltam} aulas incluídas: o turno acabou. Arraste de novo para colocar as outras ${faltam - r.inseridas}.`)
-              else { setAviso(null); setMovido(`${a.codigo} ${a.nome}: ${r.inseridas} aulas a partir de ${rotuloCelula(c, cel)}`) }
+              else { setAviso(null); setMovido(`${a.codigo} ${a.nome}${parte ? ` · ${parte.nome}` : ''}: ${r.inseridas} aulas a partir de ${rotuloCelula(c, cel)}`) }
             }}
             onMover={(aulaId, de, para) => {
               const a = sem.aulas.find(x => x.id === aulaId)
               if (!a) return
-              const r = moverBloco(c, a.horarios, de, para)
+              const naCel = partesNaCelula(a, de)
+              const parte = naCel.find(p => p.id === parteAtual?.id) ?? naCel[0]
+              const r = moverBloco(c, (parte ?? a).horarios, de, para)
               if ('erro' in r) { setAviso(r.erro); return }
               setAviso(null)
-              mudarSem(s => { const x = s.aulas.find(y => y.id === aulaId); if (x) x.horarios = r.horarios })
+              mudarSem(s => { const x = s.aulas.find(y => y.id === aulaId); if (!x) return; (x.partes?.find(p => p.id === parte?.id) ?? x).horarios = r.horarios; sincronizar(x) })
               setMovido(`${a.codigo} ${a.nome}: ${rotuloCelula(c, de)} → ${rotuloCelula(c, para)}`)
             }}
             cor={corTurma(c, turma)} proj={proj} aulas={aulasQuadro} turnos={turnosVis} dias={estreito ? [diaVis] : undefined} conflitos={conflitos} selecionada={aulaSel} pintando={!!sel}
             onCelula={(cel, as) => {
-              if (sel) return alternarHorario(sel.id, cel)
-              if (as.length) return setAulaSel(as[0].id)
+              if (sel) return alternarHorario(sel.id, cel, parteAtual?.id)
+              if (as.length) { setParteSel(partesNaCelula(as[0], cel)[0]?.id ?? null); return setAulaSel(as[0].id) }
               abrirEditor(null, { turmaId: turma.id, horario: cel })
             }}
           />
